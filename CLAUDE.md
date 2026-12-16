@@ -42,25 +42,11 @@ renderer only displays the state main broadcasts on `timer:state`.
 - Add the method to the `api` object in `src/preload/index.ts`; `Api` keeps it type-checked.
 - `src/shared` domain functions return results for expected failures instead of throwing.
 
-## Store and migrations (ADR-0003)
+## Scoped rules
 
-- JSON files in `app.getPath('userData')`, accessed only through `src/main/store.ts`.
-- Writes are atomic (temp file + rename). Unreadable files are moved aside as
-  `<file>.corrupt-<ms>` and replaced by defaults — never silently overwritten.
-- Every file carries `schemaVersion`. A schema change bumps it and adds a pure
-  `migrate_vN_to_vN+1` to the chain in `src/main/store/migrations.ts`, with a test. Migrations are
-  forward-only.
-- Session-history IDs: `crypto.randomUUID()`; order by `startedAt`.
-
-## UI, tokens and styling
-
-- Raw values live only in `src/renderer/src/styles/tokens.css` (color light + dark, spacing,
-  radius, typography, motion). Components use the custom properties.
-- CSS Modules (`*.module.css`) next to each component — no Tailwind, no CSS-in-JS, no third-party
-  component kit.
-- Shared primitives go in `src/renderer/src/components/ui/`; screens in `src/renderer/src/screens/`.
-- Animation uses Motion (`motion/react`). Every animation honors `prefers-reduced-motion`
-  (`useReducedMotion()`; the motion tokens drop to 0ms).
+- Persistence: main owns all saved data, only through `src/main/store.ts`. Read
+  `.claude/rules/persistence.md` before adding any.
+- UI: design values come from `tokens.css`. Details: `.claude/rules/ui-styling.md`.
 
 ## Tests
 
