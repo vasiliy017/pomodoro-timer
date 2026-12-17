@@ -1,0 +1,128 @@
+/* The card fills its 320x84 window: no shadow (there is no room for one), a border instead. */
+.invitation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding-right: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  animation: arrive var(--motion-duration-ritual-in) var(--motion-ease-out) both;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-out);
+}
+
+/* Once the stage has moved on, the card fades while main closes its window. */
+.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ember {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle at 50% 40%, var(--color-accent-soft), var(--color-accent));
+}
+
+.inhale {
+  animation: inhale var(--motion-duration-inhale) var(--motion-ease-in-out);
+}
+
+@keyframes inhale {
+  0%,
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.invitationText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-wrap: balance;
+}
+
+.dismiss {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.dismiss:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+/* The window has no room outside the card, so the card's ring sits inside it. */
+.card:focus-visible,
+.dismiss:focus-visible {
+  outline: 2px solid var(--color-accent);
+}
+
+.card:focus-visible {
+  outline-offset: calc(var(--space-1) * -1);
+}
+
+.dismiss:focus-visible {
+  outline-offset: 1px;
+}

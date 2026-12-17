@@ -53,6 +53,9 @@
   --motion-duration-fast: 160ms;
   --motion-duration-base: 320ms;
   --motion-duration-slow: 720ms;
+  /* the ritual: the invitation fading in, the ember's one slow breath */
+  --motion-duration-ritual-in: 2000ms;
+  --motion-duration-inhale: 3200ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -75,5 +78,7 @@
     --motion-duration-fast: 0ms;
     --motion-duration-base: 0ms;
     --motion-duration-slow: 0ms;
+    --motion-duration-ritual-in: 0ms;
+    --motion-duration-inhale: 0ms;
   }
 }
