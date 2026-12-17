@@ -4,14 +4,17 @@
  */
 
 export type RitualStage = 'idle' | 'invitation' | 'sunset'
-/** The two screens the ritual window can show. */
+/** There are two ritual windows, each with one screen of its own. */
 export type RitualView = 'invitation' | 'sunset'
 
 export interface RitualConfig {
   firstReminderMs: number
   secondReminderMs: number
   sunsetMs: number
-  /** How long the invitation window gets to appear before the system signals take over. */
+  /**
+   * How long a ritual window gets to appear. After that the system signals stand in for an
+   * invitation, and a sunset is given up.
+   */
   showTimeoutMs: number
 }
 
@@ -31,7 +34,7 @@ export interface RitualState {
   quiet: boolean
   /** The timer state the ritual belongs to. */
   timerRevision: number | null
-  /** Epoch ms the invitation appeared. */
+  /** Epoch ms the focus session ended, not when the card appeared: reminders count from here. */
   invitedAt: number | null
   /** Reminders shown or dropped. */
   remindersHandled: 0 | 1 | 2

@@ -8,13 +8,17 @@ import {
   type RitualConfig,
   type RitualEffect,
   type RitualInput,
-  type RitualSnapshot
+  type RitualSnapshot,
+  type RitualView
 } from '@shared/ritual'
 import type { Notice, TimerSnapshot } from '@shared/timer'
 import type { ReadyPhase, Signals } from './signals'
 import type { RitualWindowEvents, RitualWindows } from './ritual-windows'
 
 type PhaseEndSignals = Pick<Signals, 'notify' | 'bounceDock'>
+
+/** The longest delay a timeout can hold. A longer one fires at once. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
 
 export interface RitualControllerOptions {
   now(): number
@@ -38,7 +42,7 @@ export interface RitualController {
   closeNow(): void
 }
 
-/** A focus end's notification, kept until the ritual is over: a failure sends it instead. */
+/** A focus end's notification, kept until the invitation ends: a failure sends it instead. */
 interface HeldEnd {
   notice: Notice
   ready: ReadyPhase
@@ -64,15 +68,22 @@ export function createRitualController(options: RitualControllerOptions): Ritual
   let draining = false
 
   const windows = options.createWindows({
-    onInvitationShown() {
-      if (state.stage !== 'invitation') return
-      clearTimeout(showTimeout)
-      showTimeout = undefined
-    },
+    onInvitationShown: () => shown('invitation'),
+    onSunsetShown: () => shown('sunset'),
     onFailed: () => safely('window failure', () => dispatch({ kind: 'failed' })),
     onLeft: () =>
       safely('window left', () => dispatch({ kind: 'command', command: { type: 'close' } }))
   })
+
+  /** A late report of a window that has been replaced must not cancel its successor's timeout. */
+  function shown(view: RitualView): void {
+    if (state.stage === view) clearShowTimeout()
+  }
+
+  function clearShowTimeout(): void {
+    clearTimeout(showTimeout)
+    showTimeout = undefined
+  }
 
   function dispatch(input: RitualInput): void {
     queue.push(input)
@@ -92,23 +103,21 @@ export function createRitualController(options: RitualControllerOptions): Ritual
     const result = ritualTransition(state, input, now(), config)
     state = result.state
     for (const effect of result.effects) runEffect(effect)
-    if (state.stage === 'invitation' && before.stage !== 'invitation') {
+    if (state.stage !== before.stage) {
       // Armed before `sync`: a window that shows at once must be able to cancel it.
-      clearTimeout(showTimeout)
-      showTimeout = setTimeout(
-        () => safely('show timeout', () => dispatch({ kind: 'failed' })),
-        config.showTimeoutMs
-      )
+      clearShowTimeout()
+      if (state.stage !== 'idle') {
+        showTimeout = setTimeout(
+          () => safely('show timeout', () => dispatch({ kind: 'failed' })),
+          config.showTimeoutMs
+        )
+      }
     }
     if (state !== before) {
       syncWindows()
       safely('broadcast', () => broadcast(toRitualSnapshot(state, config)))
     }
-    if (state.stage !== 'invitation') {
-      kept = null
-      clearTimeout(showTimeout)
-      showTimeout = undefined
-    }
+    if (state.stage !== 'invitation') kept = null
     armReminder()
   }
 
@@ -140,7 +149,8 @@ export function createRitualController(options: RitualControllerOptions): Ritual
     if (due === null) return
     reminderTimeout = setTimeout(
       () => safely('reminder', () => dispatch({ kind: 'tick' })),
-      Math.max(0, due - now())
+      // After a clock set far back the reminder is further away than that: wait, then look again.
+      Math.min(Math.max(0, due - now()), MAX_TIMEOUT_MS)
     )
   }
 
@@ -203,9 +213,9 @@ export function createRitualController(options: RitualControllerOptions): Ritual
     wake: () => safely('wake', () => dispatch({ kind: 'tick' })),
 
     closeNow() {
-      clearTimeout(showTimeout)
+      clearShowTimeout()
       clearTimeout(reminderTimeout)
-      showTimeout = reminderTimeout = undefined
+      reminderTimeout = undefined
       queue.length = 0
       inHand = kept = null
       const changed = state.stage !== 'idle'

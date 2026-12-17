@@ -72,6 +72,47 @@ describe('RitualControls', () => {
     expect(send).toHaveBeenCalledWith({ type: 'open' })
   })
 
+  describe('keyboard focus when Take a breath goes away', () => {
+    const breath = () => screen.getByRole('button', { name: 'Take a breath' })
+
+    function leaveInvitation(rerender: ReturnType<typeof show>['rerender']) {
+      hook.mockReturnValue({ ritual: snapshot({ stage: 'sunset' }), send })
+      rerender(<RitualControls />)
+      expect(screen.queryByRole('button', { name: 'Take a breath' })).toBeNull()
+    }
+
+    it('moves to the Quiet mode switch', () => {
+      const { rerender } = show(snapshot({ stage: 'invitation' }))
+      breath().focus()
+      leaveInvitation(rerender)
+      expect(screen.getByRole('switch')).toHaveFocus()
+    })
+
+    it('moves there as well when the window had lost focus before', async () => {
+      const { rerender } = show(snapshot({ stage: 'invitation' }))
+      breath().focus()
+      fireEvent.blur(breath()) // a window blur: focus stays on the button
+      await Promise.resolve()
+      leaveInvitation(rerender)
+      expect(screen.getByRole('switch')).toHaveFocus()
+    })
+
+    it('stays where it is when the button never had it', () => {
+      const { rerender } = show(snapshot({ stage: 'invitation' }))
+      leaveInvitation(rerender)
+      expect(document.body).toHaveFocus()
+    })
+
+    it('stays where it is when the User had moved it off the button', async () => {
+      const { rerender } = show(snapshot({ stage: 'invitation' }))
+      breath().focus()
+      breath().blur()
+      await Promise.resolve()
+      leaveInvitation(rerender)
+      expect(document.body).toHaveFocus()
+    })
+  })
+
   it('adds no status element: the timer screen notice is the only one', () => {
     show(snapshot({ stage: 'invitation', quiet: true }))
     expect(screen.queryByRole('status')).toBeNull()

@@ -89,7 +89,10 @@ async function ritualPage(
   return page
 }
 
-/** Lets a focus session end and answers its invitation with a click on the card. */
+/**
+ * Lets a focus session end and answers its invitation with a click on the card.
+ * Using the Mac during a run takes the focus from the sunset, which closes it and fails the test.
+ */
 async function openSunset({ app, window }: Launched): Promise<Page> {
   const invitation = await ritualPage(app, 'invitation', () => startFocus(window))
   return ritualPage(app, 'sunset', () =>

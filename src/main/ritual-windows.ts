@@ -4,6 +4,7 @@ import { loadRendererPage, rendererWebPreferences } from './renderer-page'
 
 export interface RitualWindowEvents {
   onInvitationShown(): void
+  onSunsetShown(): void
   /** The page of the current ritual window did not load or crashed. */
   onFailed(): void
   /** The sunset lost the keyboard or its display. */
@@ -129,6 +130,7 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
         events.onInvitationShown()
       } else {
         window.show()
+        events.onSunsetShown()
       }
     })
     if (!invitation) {

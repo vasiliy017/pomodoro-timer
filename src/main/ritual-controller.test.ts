@@ -21,7 +21,6 @@ function setup({ assistive = false } = {}) {
   const windows = { sync: vi.fn<RitualWindows['sync']>(), closeNow: vi.fn() }
   const signals = { notify: vi.fn(), bounceDock: vi.fn() }
   const broadcast = vi.fn<(snapshot: RitualSnapshot) => void>()
-  let assistiveTech = assistive
   const controller = createRitualController({
     now: () => Date.now(),
     signals,
@@ -30,7 +29,7 @@ function setup({ assistive = false } = {}) {
       return windows
     },
     broadcast,
-    assistiveTechActive: () => assistiveTech
+    assistiveTechActive: () => assistive
   })
   let revision = 0
   /** What the timer service does at the end of a phase: notify, bounce, then broadcast. */
@@ -46,7 +45,6 @@ function setup({ assistive = false } = {}) {
     broadcast,
     endPhase,
     events: () => events,
-    setAssistiveTech: (active: boolean) => (assistiveTech = active),
     stages: () => broadcast.mock.calls.map(([snapshot]) => snapshot.stage),
     lastBroadcast: () => broadcast.mock.calls.at(-1)?.[0]
   }
@@ -223,6 +221,46 @@ describe('events that arrive from inside sync', () => {
 })
 
 describe('the sunset', () => {
+  /** A sunset whose window has been asked for but is not on screen yet. */
+  function openSunset() {
+    const t = setup()
+    t.endPhase(focusNotice, toBreak)
+    t.events().onInvitationShown()
+    t.controller.command({ type: 'open' })
+    return t
+  }
+
+  it('that does not appear within 3 s is given up without a signal', () => {
+    const t = openSunset()
+    vi.advanceTimersByTime(2_999)
+    expect(t.controller.getSnapshot().stage).toBe('sunset')
+    vi.advanceTimersByTime(1)
+    expect(t.controller.getSnapshot().stage).toBe('idle')
+    expect(t.windows.sync).toHaveBeenLastCalledWith('idle')
+    expect(t.lastBroadcast()?.stage).toBe('idle')
+    expect(t.signals.notify).not.toHaveBeenCalled()
+    expect(t.signals.bounceDock).not.toHaveBeenCalled()
+  })
+
+  it('that appears in time stays', () => {
+    const t = openSunset()
+    t.events().onSunsetShown()
+    vi.advanceTimersByTime(MINUTE)
+    expect(t.controller.getSnapshot().stage).toBe('sunset')
+  })
+
+  it('gets its own 3 s when the invitation is answered before it was reported shown', () => {
+    const t = setup()
+    t.endPhase(focusNotice, toBreak)
+    vi.advanceTimersByTime(2_000)
+    t.controller.command({ type: 'open' })
+    t.events().onInvitationShown() // too late: it must not cancel the sunset's timeout
+    vi.advanceTimersByTime(2_999)
+    expect(t.controller.getSnapshot().stage).toBe('sunset')
+    vi.advanceTimersByTime(1)
+    expect(t.controller.getSnapshot().stage).toBe('idle')
+  })
+
   it('leaving the sunset closes it', () => {
     const t = setup()
     t.endPhase(focusNotice, toBreak)
@@ -268,6 +306,19 @@ describe('reminders', () => {
     vi.advanceTimersByTime(MINUTE)
     expect(t.lastBroadcast()?.remindersShown).toBe(1)
   })
+
+  it('a clock set back 30 days arms one timeout and does not spin', () => {
+    const t = setup()
+    t.endPhase(focusNotice, toBreak)
+    t.events().onInvitationShown()
+    vi.setSystemTime(Date.now() - 30 * 24 * 60 * MINUTE)
+    const armed = vi.spyOn(globalThis, 'setTimeout')
+    t.controller.wake()
+    // A longer delay than a timeout can hold would fire at once, again and again.
+    vi.advanceTimersByTime(1_000)
+    expect(armed).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(1)
+  })
 })
 
 describe('commands', () => {
@@ -300,6 +351,13 @@ describe('closeNow', () => {
     t.endPhase(focusNotice, toBreak)
     expect(t.windows.sync).toHaveBeenCalledWith('invitation')
     expect(t.controller.getSnapshot().stage).toBe('invitation')
+  })
+
+  it('keeps quiet mode', () => {
+    const t = setup()
+    t.controller.command({ type: 'setQuiet', quiet: true })
+    t.controller.closeNow()
+    expect(t.controller.getSnapshot().quiet).toBe(true)
   })
 
   it('broadcasts the idle snapshot once when it closes an invitation', () => {

@@ -21,6 +21,15 @@ describe('Switch', () => {
     expect(onChange).toHaveBeenCalledWith(!checked)
   })
 
+  // Each Enter repeat would click the switch again and flip it back and forth.
+  it.each(['Enter', ' '])('drops auto-repeated %j keydowns and keeps the first press', (key) => {
+    render(<Switch checked={false} label="Quiet mode" onChange={() => {}} />)
+    const control = screen.getByRole('switch')
+    // fireEvent returns false when a handler called preventDefault.
+    expect(fireEvent.keyDown(control, { key, repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(control, { key, repeat: false })).toBe(true)
+  })
+
   it('links the description with aria-describedby', () => {
     render(
       <Switch checked={false} label="Quiet mode" description="Stays silent" onChange={() => {}} />

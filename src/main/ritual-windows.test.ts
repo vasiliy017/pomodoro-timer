@@ -113,7 +113,12 @@ const external: FakeDisplay = {
   workArea: { x: 1440, y: 0, width: 1920, height: 1080 }
 }
 
-const events = { onInvitationShown: vi.fn(), onFailed: vi.fn(), onLeft: vi.fn() }
+const events = {
+  onInvitationShown: vi.fn(),
+  onSunsetShown: vi.fn(),
+  onFailed: vi.fn(),
+  onLeft: vi.fn()
+}
 
 function windowAt(index: number) {
   const window = electron.created[index]
@@ -142,6 +147,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllEnvs()
 })
 
 describe('invitationBounds', () => {
@@ -235,8 +241,10 @@ describe('createRitualWindows', () => {
     })
     expect(sunset.options).not.toHaveProperty('acceptFirstMouse')
     expect(sunset.show).not.toHaveBeenCalled()
+    expect(events.onSunsetShown).not.toHaveBeenCalled()
     sunset.emit('ready-to-show')
     expect(sunset.show).toHaveBeenCalledOnce()
+    expect(events.onSunsetShown).toHaveBeenCalledOnce()
     expect(sunset.showInactive).not.toHaveBeenCalled()
     expect(events.onInvitationShown).toHaveBeenCalledOnce()
   })
@@ -308,6 +316,13 @@ describe('createRitualWindows', () => {
 
     expect(windowAt(0).showInactive).not.toHaveBeenCalled()
     expect(events.onInvitationShown).not.toHaveBeenCalled()
+
+    windows.sync('sunset')
+    windows.sync('idle')
+    windowAt(1).emit('ready-to-show')
+
+    expect(windowAt(1).show).not.toHaveBeenCalled()
+    expect(events.onSunsetShown).not.toHaveBeenCalled()
   })
 
   describe('while the invitation is still almost invisible', () => {
@@ -660,6 +675,5 @@ describe('createRitualWindows', () => {
     vi.stubEnv('ELECTRON_RENDERER_URL', 'http://localhost:5173')
     createRitualWindows(events).sync('sunset')
     expect(windowAt(0).loadURL).toHaveBeenCalledWith('http://localhost:5173?view=sunset')
-    vi.unstubAllEnvs()
   })
 })
