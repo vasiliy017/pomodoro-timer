@@ -77,7 +77,7 @@ each one had to pass:
 | Switching apps during the sunset | Closes it |
 | The hidden third window | Never appears |
 
-The options that passed, and that the product windows use:
+The options that passed. The product windows use them too, with the two additions described below:
 
 - **Invitation:** `type: 'panel'`, `frame: false`, `transparent: true`, `resizable: false`,
   `movable: false`, `fullscreenable: false`, `skipTaskbar: true`, `acceptFirstMouse: true`,
@@ -86,15 +86,31 @@ The options that passed, and that the product windows use:
 - **Sunset:** the same options without `acceptFirstMouse`, the bounds of the whole display that
   held the invitation, then `show()`. It takes the keyboard when it opens, and a `blur` ends it.
 
-No extra options were needed: not `focusable: false`, not `setAlwaysOnTop`, not
-`setVisibleOnAllWorkspaces`. They stay in reserve if a later check fails.
+The check needed no extra options. `setAlwaysOnTop` and `setVisibleOnAllWorkspaces` stay in reserve
+if a later check fails.
 
 **Caveat on the first click.** The owner's log does not show a clean first click every time. The
 first invitation got focus at 14.5 s, and no sunset opened until 76.5 s; the second invitation
-opened the sunset on the first click. The cause is unknown. A link dragged in the throwaway page is
-a guess, not something that was found. The first click on the real card is therefore a row of its
-own in
+opened the sunset on the first click. What happened in that run is not known. The final review found
+that the same thing was possible in the product: a mouse press that is not a click, such as one
+beside × or one dragged off a button, could give the invitation the keyboard and do nothing else.
+The first click on the real card is a row of its own in
 [the verification checklist](../features/session-end-ritual/verification.md).
+
+### Added after the check: no focus, and no early clicks
+
+The owner's check ran without these two, and **neither has been checked on a Mac yet**. The checklist
+has rows for both.
+
+- **The invitation is `focusable: false`.** `showInactive()` only keeps it from taking the keyboard
+  when it appears; this option is there to keep a later press from doing so. Electron's documentation
+  says that the window then cannot be focused. It does not say how a `panel` window that cannot be
+  focused handles a click, or whether VoiceOver still reaches it. The sunset stays focusable. The two
+  buttons also share the whole card now, so no press on it lands beside both.
+- **The invitation lets clicks through for its first 700 ms** (`CLICK_THROUGH_MS`). It fades in over
+  2 seconds at a place where a chat or prompt input often sits, and a click meant for that input must
+  not land on a card that can hardly be seen yet. By the animation curve the card is at about 90%
+  opacity when it starts to take clicks.
 
 ### Deviation from the design: the keyboard decides how a window closes
 
@@ -111,9 +127,8 @@ So the rule, in `src/main/ritual-windows.ts`, is:
 
 The sunset normally has the keyboard, so Esc, × and Start break end it abruptly. By this rule a
 switch to another app ends it with the fade, because the sunset has lost the keyboard by then. The
-invitation normally has no keyboard, so × fades it; but a click on the card may give it the
-keyboard, and then × closes it at once. Either result is acceptable, and the checklist asks the
-tester to write down which one happened. None of this has been tried on a Mac yet; the
+invitation cannot be focused, so × should always fade it; an invitation that vanishes at once had the
+keyboard, which is a failure of that option. None of this has been tried on a Mac yet; the
 checklist has rows for it. A letter in the right document matters more than the fade, and the design
 lists lost keystrokes under failure. If the abrupt end feels wrong, the way back is a spike that
 tries `hide()` followed by `showInactive()` or an equivalent on a Mac, to keep the fade without the
@@ -130,8 +145,8 @@ notice, and the user loses that one invitation.
 **Positive**
 - Nothing invisible lies over the user's work while the invitation waits.
 - The invitation floats above full-screen apps without taking the keyboard. The owner's check
-  showed this on their Mac with throwaway windows that had the same options; the product windows
-  have not been checked by hand yet.
+  showed this on their Mac with throwaway windows that had the same options except
+  `focusable: false`; the product windows have not been checked by hand yet.
 - The ritual's rules are pure and unit-tested; main only applies their effects.
 - The same renderer bundle serves three windows, chosen by `?view=` in the page URL.
 
@@ -139,6 +154,7 @@ notice, and the user loses that one invitation.
 - Two windows to place, show and close, including when a display is unplugged.
 - The card cannot grow into the scene; the dimming has to cover the change.
 - Esc, × and Start break end the sunset abruptly, with no fade.
+- A click on the card in its first 700 ms does nothing to it and goes to the app below.
 - A cancelled quit costs the user the invitation that was showing.
 - The result of the check depends on one Mac and one version of macOS and Electron. Later macOS or
   Electron versions can change it, so the checklist is run again on the packaged app.
