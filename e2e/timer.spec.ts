@@ -163,7 +163,11 @@ async function doubleClick(
   name: string,
   at = { x: 0.5, y: 0.5 }
 ): Promise<string | null> {
-  const box = await window.getByRole('button', { name, exact: true }).boundingBox()
+  const button = window.getByRole('button', { name, exact: true })
+  // The panel slides in when the window opens, so the box must be read after that. A trial click
+  // runs Playwright's actionability checks, "stable" included, without clicking.
+  await button.click({ trial: true })
+  const box = await button.boundingBox()
   if (!box) throw new Error(`no button «${name}»`)
   const x = box.x + box.width * at.x
   const y = box.y + box.height * at.y
