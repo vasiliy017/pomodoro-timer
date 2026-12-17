@@ -1,6 +1,7 @@
+import { StrictMode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useReducedMotion } from 'motion/react'
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { RitualSnapshot } from '@shared/ritual'
 import { useRitualState, type RitualState } from '../hooks/useRitualState'
 import { InvitationScreen } from './InvitationScreen'
@@ -11,6 +12,9 @@ vi.mock('motion/react', () => ({ useReducedMotion: vi.fn() }))
 const hook = vi.mocked(useRitualState)
 const reducedMotion = vi.mocked(useReducedMotion)
 let send: Mock<RitualState['send']>
+let play: Mock<() => Promise<void>>
+/** The URL of every `Audio` the screen has made. */
+let made: string[]
 
 function snapshot(overrides: Partial<RitualSnapshot> = {}): RitualSnapshot {
   return { stage: 'invitation', quiet: false, remindersShown: 0, sunsetMs: 30_000, ...overrides }
@@ -26,6 +30,22 @@ const ember = (container: HTMLElement) => container.querySelector('.ember')
 beforeEach(() => {
   send = vi.fn<RitualState['send']>().mockResolvedValue(undefined)
   reducedMotion.mockReturnValue(false)
+  // jsdom cannot play media: it logs "not implemented" and returns nothing.
+  play = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
+  made = []
+  vi.stubGlobal(
+    'Audio',
+    class {
+      constructor(src: string) {
+        made.push(src)
+      }
+      play = play
+    }
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 describe('InvitationScreen', () => {
@@ -100,5 +120,86 @@ describe('InvitationScreen', () => {
   it('renders nothing before the first state', () => {
     const { container } = show(null)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  describe('the chime', () => {
+    it('plays the chime once when the invitation appears', () => {
+      show(snapshot())
+      expect(play).toHaveBeenCalledTimes(1)
+      expect(made).toHaveLength(1)
+      expect(made[0]).toMatch(/session-end\.mp3/)
+    })
+
+    it('plays the chime once under StrictMode', () => {
+      hook.mockReturnValue({ ritual: snapshot(), send })
+      render(
+        <StrictMode>
+          <InvitationScreen />
+        </StrictMode>
+      )
+      expect(play).toHaveBeenCalledTimes(1)
+    })
+
+    it('plays when the first state arrives after the page, and only then', () => {
+      const { rerender } = show(null)
+      expect(play).not.toHaveBeenCalled()
+
+      hook.mockReturnValue({ ritual: snapshot(), send })
+      rerender(<InvitationScreen />)
+      expect(play).toHaveBeenCalledTimes(1)
+
+      hook.mockReturnValue({ ritual: snapshot({ quiet: true }), send })
+      rerender(<InvitationScreen />)
+      expect(play).toHaveBeenCalledTimes(1)
+    })
+
+    it('a reminder plays nothing', () => {
+      const { rerender } = show(snapshot())
+      expect(play).toHaveBeenCalledTimes(1)
+
+      hook.mockReturnValue({ ritual: snapshot({ remindersShown: 1 }), send })
+      rerender(<InvitationScreen />)
+      hook.mockReturnValue({ ritual: snapshot({ remindersShown: 2 }), send })
+      rerender(<InvitationScreen />)
+      expect(play).toHaveBeenCalledTimes(1)
+    })
+
+    it('plays nothing when the first state is not the invitation', () => {
+      const { rerender } = show(snapshot({ stage: 'sunset' }))
+      hook.mockReturnValue({ ritual: snapshot(), send })
+      rerender(<InvitationScreen />)
+      expect(play).not.toHaveBeenCalled()
+    })
+
+    it('plays nothing before the first state', () => {
+      show(null)
+      expect(play).not.toHaveBeenCalled()
+      expect(made).toEqual([])
+    })
+
+    it('a chime that cannot play does not break the card', async () => {
+      const rejection = Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+      // A plain function, not a mock: a mock attaches its own handler to what it returns, which
+      // would hide a rejection the screen left unhandled.
+      const handled = vi.spyOn(rejection, 'then')
+      let plays = 0
+      vi.stubGlobal(
+        'Audio',
+        class {
+          play() {
+            plays++
+            return rejection
+          }
+        }
+      )
+
+      show(snapshot())
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(plays).toBe(1)
+      expect(handled).toHaveBeenCalled()
+      expect(screen.getByText('Focus session complete')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument()
+    })
   })
 })
