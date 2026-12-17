@@ -23,9 +23,22 @@ beforeEach(() => {
 })
 
 describe('RitualControls', () => {
-  it('renders nothing before the first state', () => {
+  it('holds the switch row invisibly before the first state', () => {
     const { container } = show(null)
-    expect(container).toBeEmptyDOMElement()
+    // The row is laid out, so the timer's buttons do not move when the state arrives.
+    expect(container).not.toBeEmptyDOMElement()
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('keeps the same switch element when the first state arrives', () => {
+    const { container, rerender } = show(null)
+    const held = container.querySelector('[role="switch"]')
+    expect(held).not.toBeNull()
+
+    hook.mockReturnValue({ ritual: snapshot(), send })
+    rerender(<RitualControls />)
+    expect(screen.getByRole('switch', { name: 'Quiet mode' })).toBe(held)
   })
 
   it('shows the Quiet mode switch with its description, following the state', () => {
