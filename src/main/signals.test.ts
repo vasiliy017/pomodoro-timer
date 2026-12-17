@@ -7,7 +7,7 @@ const electron = vi.hoisted(() => {
     static isSupported = vi.fn(() => true)
     listeners = new Map<string, () => void>()
     show = vi.fn()
-    constructor(public options: { title: string; body: string }) {
+    constructor(public options: { title: string; body: string; silent?: boolean }) {
       created.push(this)
     }
     on(event: string, listener: () => void) {
@@ -89,6 +89,14 @@ describe('createSignals', () => {
       body: 'Short break ready'
     })
     expect(electron.created[0]?.show).toHaveBeenCalledOnce()
+  })
+
+  it('notify passes silent to the notification', () => {
+    const signals = createSignals({ onClick: vi.fn() })
+    signals.notify(focusDone, { phase: 'shortBreak', focusNumber: null }, { silent: true })
+    signals.notify(focusDone, { phase: 'shortBreak', focusNumber: null })
+    expect(electron.created[0]?.options.silent).toBe(true)
+    expect(electron.created[1]?.options.silent).toBeUndefined()
   })
 
   it('a click on the notification calls onClick (the window is shown by the caller)', () => {
