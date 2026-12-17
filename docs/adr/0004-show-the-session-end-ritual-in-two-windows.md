@@ -13,6 +13,9 @@ ticket: ""
 - **Date:** 2026-12-17
 - **Deciders:** Vasiliy (owner), with Claude during the session-end ritual design. The owner chose
   approach 1 and ran the window check on their Mac.
+- **Not to be confused with** the ADR-0004 of `focus-timer-core`
+  ([disable App Nap](../features/focus-timer-core/adr/0004-disable-app-nap-in-the-app-bundle.md)),
+  which is a different record in that feature's own folder.
 - **Design:** [session-end ritual design](../superpowers/specs/2026-12-16-session-end-ritual-design.md)
   (roadmap step 5). This ADR answers roadmap decision D1.
 
@@ -61,16 +64,18 @@ Spaces, and that `showInactive()` shows a window without focusing it. It does no
 typing stays undisturbed, or that the previous app comes back to the front. So the options were
 tried first on the owner's Mac (Darwin 27.2.0, Electron 45.2.1) with two throwaway windows and a
 third, hidden window standing in for the timer window. The owner ran it on 2026-12-17 with TextEdit in
-a normal window and in full screen, and reported that every check passed:
+a normal window and in full screen, and reported that everything passed. That is one confirmation
+for all six checks together, with no notes per row, plus a partial log. These were the checks, and
+each one had to pass:
 
-| Check | Result |
+| Check | What it had to show |
 |---|---|
-| Type without stopping while the invitation appears | No letter lost |
-| One click on the invitation | The sunset opened on the first click (see the caveat below) |
-| Sunset over a full-screen app | Covered it |
-| Esc in the sunset | Closed it, and typing went back to the previous app |
-| Switching apps during the sunset | Closed it |
-| The hidden third window | Never appeared |
+| Type without stopping while the invitation appears | No letter lost, the caret stays |
+| One click on the invitation | The sunset opens on the first click (see the caveat below) |
+| Sunset over a full-screen app | Covers it, no Space switch |
+| Esc in the sunset | Closes it, and the next letter typed goes to the previous app |
+| Switching apps during the sunset | Closes it |
+| The hidden third window | Never appears |
 
 The options that passed, and that the product windows use:
 
@@ -84,9 +89,11 @@ The options that passed, and that the product windows use:
 No extra options were needed: not `focusable: false`, not `setAlwaysOnTop`, not
 `setVisibleOnAllWorkspaces`. They stay in reserve if a later check fails.
 
-**Caveat on the first click.** In the owner's log one invitation had focus for a while before the
-sunset opened. It may be an artefact of the throwaway page, which used a link. The first click on
-the real card is therefore a row of its own in
+**Caveat on the first click.** The owner's log does not show a clean first click every time. The
+first invitation got focus at 14.5 s, and no sunset opened until 76.5 s; the second invitation
+opened the sunset on the first click. The cause is unknown. A link dragged in the throwaway page is
+a guess, not something that was found. The first click on the real card is therefore a row of its
+own in
 [the verification checklist](../features/session-end-ritual/verification.md).
 
 ### Deviation from the design: the keyboard decides how a window closes
@@ -104,7 +111,9 @@ So the rule, in `src/main/ritual-windows.ts`, is:
 
 The sunset normally has the keyboard, so Esc, × and Start break end it abruptly. By this rule a
 switch to another app ends it with the fade, because the sunset has lost the keyboard by then. The
-invitation normally has no keyboard, so × fades it. None of this has been tried on a Mac yet; the
+invitation normally has no keyboard, so × fades it; but a click on the card may give it the
+keyboard, and then × closes it at once. Either result is acceptable, and the checklist asks the
+tester to write down which one happened. None of this has been tried on a Mac yet; the
 checklist has rows for it. A letter in the right document matters more than the fade, and the design
 lists lost keystrokes under failure. If the abrupt end feels wrong, the way back is a spike that
 tries `hide()` followed by `showInactive()` or an equivalent on a Mac, to keep the fade without the
@@ -120,8 +129,9 @@ notice, and the user loses that one invitation.
 
 **Positive**
 - Nothing invisible lies over the user's work while the invitation waits.
-- The invitation floats above full-screen apps without taking the keyboard, as the owner's check
-  showed on their Mac.
+- The invitation floats above full-screen apps without taking the keyboard. The owner's check
+  showed this on their Mac with throwaway windows that had the same options; the product windows
+  have not been checked by hand yet.
 - The ritual's rules are pure and unit-tested; main only applies their effects.
 - The same renderer bundle serves three windows, chosen by `?view=` in the page URL.
 

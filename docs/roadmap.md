@@ -57,7 +57,7 @@ end and its break feel like a calm, well-designed ritual rather than a system al
 - Build on Electron + React + TypeScript → [`ADR-0001`](adr/0001-build-on-electron-react-typescript.md)
 - The timer engine runs in the main process; the renderer only displays → [`ADR-0002`](adr/0002-run-the-timer-engine-in-the-main-process.md)
 - Settings and history persist as versioned local JSON → [`ADR-0003`](adr/0003-persist-data-as-versioned-local-json.md)
-- The session-end ritual is two windows: a small invitation that floats over full-screen apps without taking the keyboard, and a transparent sunset window over one display after a click. Answers D1; the windows were checked on the owner's Mac on 2026-12-17 → [`ADR-0004`](adr/0004-show-the-session-end-ritual-in-two-windows.md)
+- The session-end ritual is two windows: a small invitation that floats over full-screen apps without taking the keyboard, and a transparent sunset window over one display after a click. Answers D1. The owner tried the same window options in two throwaway windows on their Mac on 2026-12-17 and confirmed all six checks together; the product windows themselves have not been checked by hand yet → [`ADR-0004`](adr/0004-show-the-session-end-ritual-in-two-windows.md)
 - Free and open source, macOS first, no cloud sync → [`idea-brief.md §5`](idea-brief.md)
 - Session end is the app's own window, with a native notification as fallback → [`idea-brief.md §7`](idea-brief.md)
 - A macOS window can float over full-screen apps on every Space without taking focus (`type: 'panel'`, `showInactive()`) → [Electron BrowserWindow docs](https://www.electronjs.org/docs/latest/api/browser-window#winsetvisibleonallworkspacesvisible-options-macos-linux)

@@ -14,10 +14,10 @@ feature_size: "M"
 > the invitation appears, where the keyboard goes after a window closes, how a full-screen app, a
 > Space or a second display behaves, or whether the ritual feels calm. Those run here.
 > Design: [session-end ritual design](../../superpowers/specs/2026-12-16-session-end-ritual-design.md).
-> Decision and window options: [ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
+> Decision and window options: [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
 
 Nobody has run this checklist on the finished app. Every **Result** and **Date** cell is empty.
-The windows were checked once on 2026-12-17 with two throwaway windows (ADR-0004); that does not
+The windows were checked once on 2026-12-17 with two throwaway windows (repo ADR-0004); that does not
 stand in for any row below.
 
 ## Before you start
@@ -34,12 +34,19 @@ stand in for any row below.
    example `POMODORO_TEST_RITUAL_CONFIG='{"firstReminderMs":10000,"secondReminderMs":20000}'`; the
    sunset itself stays 30 seconds unless you set `sunsetMs`. **The packaged app ignores both
    variables**, so there a session is a real 25 minutes.
-2. **Then run the list once in the packaged app**, the app the user will have: `npm run dist:mac`,
-   then open `dist/mac-arm64/Pomodoro Timer.app` (`dist/mac` on Intel). The build is unsigned, so
-   the first launch goes through System Settings → Privacy & Security → Open Anyway, as in the
-   [focus-timer-core checklist](../focus-timer-core/verification.md). Write the build you used
-   (`dev` or `packaged`) at the start of each Result.
-3. Allow notifications for Pomodoro Timer when macOS asks. Check 20 blocks them afterwards.
+2. **The packaged app is needed for some rows** (`npm run dist:mac`, then open
+   `dist/mac-arm64/Pomodoro Timer.app`, or `dist/mac` on Intel). The build is unsigned, so the first
+   launch goes through System Settings → Privacy & Security → Open Anyway, as in the
+   [focus-timer-core checklist](../focus-timer-core/verification.md). A session there is a real 25
+   minutes, so run only these rows in it, in four sessions: (a) rows 1, 2 and 15 (type, click the
+   card, press Esc and keep typing); (b) row 3 (full-screen app); (c) rows 29 and 17 (the whole
+   ritual, ending with Start break); (d) rows 26, 24 and 25, in that order (VoiceOver and the screen
+   reader: first without looking at the card). These rows depend on how the app is built and on the
+   system's accessibility, and the working days (step 7 below) are in the packaged app too. Every other row runs in the dev build with a short
+   session. Write the build you used (`dev` or `packaged`) at the start of each Result.
+3. Allow notifications for Pomodoro Timer when macOS asks, and keep Quiet mode off. Rows 20 and 21
+   change both; each puts them back at its end, and every later row expects "Quiet mode off,
+   notifications allowed".
 4. For the typing checks open TextEdit and type a numbered sequence ("1 2 3 4 …") without
    stopping, so that a lost letter shows up as a gap.
 5. Before a check, start a focus session in the timer window and let it run out, unless the row
@@ -52,7 +59,7 @@ row names the fallback to take.
 
 | # | Check | Steps | Expected | If it fails | Result | Date |
 |---|---|---|---|---|---|---|
-| 1 | Typing while the invitation appears | TextEdit in a normal window, typing without stopping. Let the session end | No letter lost, the caret stays in TextEdit, TextEdit stays the front app. The card appears at the bottom centre of the screen without taking the keyboard | Stop and go back to the approaches in the design ([ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md)). The extra window options are `focusable: false`, `setAlwaysOnTop`, `setVisibleOnAllWorkspaces`, tried one at a time | | |
+| 1 | Typing while the invitation appears | TextEdit in a normal window, typing without stopping. Let the session end | No letter lost, the caret stays in TextEdit, TextEdit stays the front app. The card appears at the bottom centre of the screen without taking the keyboard | Stop and go back to the approaches in the design ([repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md)). The extra window options are `focusable: false`, `setAlwaysOnTop`, `setVisibleOnAllWorkspaces`, tried one at a time | | |
 | 2 | First click on the real card opens the sunset | With the invitation showing, click the card once, on the text. Repeat once with the card left waiting for a minute | The sunset opens on the first click. In the throwaway check one invitation had focus for a while before the sunset opened, so look for a second click being needed | Check `acceptFirstMouse` and which window has focus when the card is clicked (`src/main/ritual-windows.ts`) | | |
 | 3 | A full-screen app | TextEdit in full screen, typing. Let the session end, then click the card | The card floats above the full-screen app and no Space switches. The sunset covers the app, and Esc returns typing to TextEdit | As check 1 | | |
 | 4 | Another Space | Switch to a different desktop than the one the timer was started on, and let the session end | The card appears on the current Space, and the sunset opens there | As check 1 | | |
@@ -62,18 +69,18 @@ row names the fallback to take.
 | 8 | Sleep while the invitation waits | With the invitation showing, close the lid for about a minute and open it | The invitation is still there, still answers a click, and the keyboard is not taken | Check `wake` in `src/main/ritual-controller.ts` | | |
 | 9 | Waking the Mac with an invitation waiting (a reminder came due in sleep) | Let the card wait for about 2 minutes, close the lid for 3 or more minutes, then open it. Reminders are at 3 and 8 minutes after the card appeared | The reminder that came due during sleep is dropped, never replayed on wake. The one at 8 minutes still comes on time | The grace rule in `src/shared/ritual.ts` (`REMINDER_GRACE_MS`) and the wake handler in `src/main/index.ts` | | |
 | 10 | A click on the desktop beside the card | With the card showing, click the desktop or an app window right beside it, and just above it | The click goes to what lies under it and the card stays. The window is exactly the card and catches no stray click | The bounds in `invitationBounds` (`src/main/ritual-windows.ts`) | | |
-| 11 | Closing the card with × | Click × on the card | The card fades. The timer window shows the "Focus session complete" message and the break is ready. Nothing is skipped or lost | `src/main/ritual-windows.ts` | | |
+| 11 | Closing the card with × | Click × on the card, and write down whether it faded or vanished at once | Either is fine: a card that the click gave the keyboard closes at once, otherwise it fades (repo ADR-0004). The timer window shows the "Focus session complete" message and the break is ready. Nothing is skipped or lost | `src/main/ritual-windows.ts` | | |
 | 12 | The sunset covers the menu bar | Open the sunset | The dimming and the scene cover the menu bar of that display, too | The sunset window uses the display's `bounds`, not its work area; check the window level | | |
 | 13 | Switching apps during the sunset | During the sunset press ⌘Tab, or click a window on another display | The scene fades out within about a second, no dim layer stays over the app you went to, and the break is left ready in the timer window | The `blur` handler in `src/main/ritual-windows.ts` | | |
 | 14 | Reminders | Show the card and wait, with reminders at 3 and 8 minutes (or shortened, see above) | At each, the ember inhales once, silently. After the second the card only waits, with no time limit | `nextReminderAt` in `src/shared/ritual.ts` | | |
-| 15 | Typing right after Esc | During the sunset, with TextEdit as the app before it, press Esc and at once keep typing | The letters go to TextEdit, none lost. TextEdit is the front app again | The window closes at once when it has the keyboard (ADR-0004). If it still fails, the keyboard is not returning to the previous app | | |
+| 15 | Typing right after Esc | During the sunset, with TextEdit as the app before it, press Esc and at once keep typing | The letters go to TextEdit, none lost. TextEdit is the front app again | The window closes at once when it has the keyboard (repo ADR-0004). If it still fails, the keyboard is not returning to the previous app | | |
 | 16 | Typing right after × | As check 15, closing the sunset with the × in the scene | As check 15 | As check 15 | | |
 | 17 | Typing right after Start break | As check 15, finishing with Start break (wait for the ending at the end of the 30 seconds) | As check 15, and the break is running in the timer window | As check 15 | | |
-| 18 | The abrupt end after Esc | Press Esc, × and Start break in turn and watch how the sunset goes | The sunset is gone at once, with no fade. This is the cost recorded in ADR-0004 (the keyboard matters more than the fade). Judge whether it is acceptable; this is the owner's call | A spike to keep the fade without the keyboard: `hide()` then `showInactive()`, or an equivalent, tried on a Mac | | |
-| 19 | The pace of the sunset | Watch a whole 30-second sunset, in a normal window and with nothing else on screen | The sun is gone after about 20 of the 30 seconds, and the rest is only the sky darkening, as in the sketch. Judge whether this feels calm; this is the owner's call. The ending ("Short break, 5 minutes", Start break) appears at 30 seconds | The `set` animation in `src/renderer/src/screens/SunsetScreen.module.css` and `--motion-ease-sunset` in `tokens.css` | | |
-| 20 | Blocked notifications in quiet mode | Block the app's notifications in System Settings, turn Quiet mode on in the timer window, close the timer window, let the session end | No invitation and no sunset. The Dock icon bounces once and does not keep bouncing, and reopening the window shows the "Focus session complete" message | The fallback signals in `src/main/signals.ts` | | |
-| 21 | Quiet mode on a real call | Join a real call (FaceTime, Meet, Zoom) and share the screen, turn Quiet mode on, let the session end | Nothing appears on the screen or in the shared view except today's notification, which is silent, and the Dock bounce. No sound plays on the call | The silent flag passed to `notify` in `src/main/ritual-controller.ts` | | |
-| 22 | ⌘Q during the sunset | During the sunset press ⌘Q (a completed session in the cycle makes the app ask for confirmation) | The sunset closes first, so the confirmation is never hidden under it. Cancel: the ritual does not come back, and the timer window still shows the notice. Confirm: the app quits | The order in `src/main/index.ts` (`before-quit` runs before the quit guard) | | |
+| 18 | The abrupt end after Esc | Each of Esc, × and Start break needs its own sunset: end one with Esc, another with ×, another with Start break, and watch how each goes | The sunset is gone at once, with no fade. This is the cost recorded in ADR-0004 (the keyboard matters more than the fade). Judge whether it is acceptable; this is the owner's call | A spike to keep the fade without the keyboard: `hide()` then `showInactive()`, or an equivalent, tried on a Mac | | |
+| 19 | The pace of the sunset | Watch a whole 30-second sunset, in a normal window and with nothing else on screen | The sun sets behind the hill and is out of sight after roughly 20 of the 30 seconds (an estimate from the animation curve, not a measured value); for the rest only the sky darkens. Judge whether this pace feels calm; this is the owner's call. The ending ("Short break, 5 minutes", Start break) appears at 30 seconds | The `set` animation in `src/renderer/src/screens/SunsetScreen.module.css` and `--motion-ease-sunset` in `tokens.css` | | |
+| 20 | Blocked notifications in quiet mode | Block the app's notifications in System Settings, turn Quiet mode on in the timer window, close the timer window, let the session end | No invitation and no sunset. The Dock icon bounces once and does not keep bouncing, and reopening the window shows the "Focus session complete" message. Afterwards turn Quiet mode off and allow the app's notifications again | The fallback signals in `src/main/signals.ts` | | |
+| 21 | Quiet mode on a real call | Join a real call (FaceTime, Meet, Zoom) and share the screen, turn Quiet mode on, let the session end | Nothing appears on the screen or in the shared view except the usual notification, which is silent, and the Dock bounce. No sound plays on the call. Afterwards turn Quiet mode off | The silent flag passed to `notify` in `src/main/ritual-controller.ts` | | |
+| 22 | ⌘Q during the sunset | During the sunset press ⌘Q, or choose Quit from the Dock icon's menu (it is not confirmed that ⌘Q reaches the app while the sunset has the keyboard; try both ways, each in its own sunset). A completed session in the cycle makes the app ask for confirmation | The sunset closes first, so the confirmation is never hidden under it. Cancel: the ritual does not come back, and the timer window still shows the notice. Confirm: the app quits | The order in `src/main/index.ts` (`before-quit` runs before the quit guard) | | |
 | 23 | A focus session that ends while the quit confirmation is open | Start a session, press ⌘Q (a running phase asks for confirmation) and leave the dialog open until the session ends | Not seen before. The dialog stays visible and can be answered. If an invitation appears, it neither covers the dialog nor takes its keys | `closeNow` has already run by then, so an invitation can appear beside the dialog. Report what you saw before deciding on a fix | | |
 | 24 | VoiceOver with the invitation and the keyboard's way in | VoiceOver on. Let the session end. In the timer window, Tab to "Take a breath" and press Enter | The card reads as one control with its text. × is announced as "Dismiss". The "Take a breath" button opens the sunset from the keyboard | The invitation never takes the keyboard, so this button is the only way in without a mouse (`src/renderer/src/components/RitualControls.tsx`) | | |
 | 25 | VoiceOver in the sunset | VoiceOver on, open the sunset, wait for the ending | The ending takes focus on Start break and the text is read with it. × is announced as "Leave". Esc leaves. The scene has no role or label of its own; write down whether that confuses you | Add a label or a role to the scene in `src/renderer/src/screens/SunsetScreen.tsx` | | |

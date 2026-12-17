@@ -270,9 +270,10 @@ Skipping a ready break makes the next focus session the ready phase (a skipped l
 | Launch time | ≤ 2 s from a cold launch to the timer screen showing a ready focus session | end-to-end boot test timing to first window; manual stopwatch check of the packaged app |
 
 > **Note (2026-12-17):** for the end of a focus session the phase-end latency target (≤ 1 s) is
-> measured to the invitation appearing, not to a notification. If the invitation cannot be shown, the
-> fallback signals may take up to 3 seconds. The end of a break is measured as written. The matching
-> manual check is check 4 in [verification.md](verification.md). See the [session-end ritual design](../../superpowers/specs/2026-12-16-session-end-ritual-design.md) and [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
+> measured to the invitation appearing, not to a notification; the end-to-end test "the invitation is
+> visible within 1 s of the session's end" in `e2e/ritual.spec.ts` measures it. If the invitation
+> cannot be shown, the fallback signals may take up to 3 seconds. The end of a break is measured as
+> written. The matching manual check is check 4 in [verification.md](verification.md). See the [session-end ritual design](../../superpowers/specs/2026-12-16-session-end-ritual-design.md) and [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
 
 ## 6.1 Security / privacy
 
