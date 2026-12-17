@@ -1,0 +1,146 @@
+---
+status: Accepted
+owner: "Vasiliy"
+reviewers: []
+updated_at: "2026-12-17"
+feature_size: "M"
+ticket: ""
+---
+
+# 0004 — Show the session-end ritual in two windows: a small invitation and a sunset scene
+
+- **Status:** Accepted
+- **Date:** 2026-12-17
+- **Deciders:** Vasiliy (owner), with Claude during the session-end ritual design. The owner chose
+  approach 1 and ran the window check on their Mac.
+- **Design:** [session-end ritual design](../superpowers/specs/2026-12-16-session-end-ritual-design.md)
+  (roadmap step 5). This ADR answers roadmap decision D1.
+
+## Context
+
+When a focus session ends, the app should lead the user out of work gently. A system notification and
+one Dock bounce were judged "soulless" (idea-brief §2). The app's own window can show more, but it
+must not take away a keystroke meant for the user's document, and it must not leave an invisible
+layer over their work. The ritual has two parts that need different windows: a small invitation that
+may wait for minutes, and a scene that dims one display for about 30 seconds after a click.
+
+## Decision drivers
+
+- A keystroke meant for the user's document is never lost and never goes to our window. The design
+  lists this first under "This has failed if".
+- An invisible window never blocks the mouse in other apps.
+- The invitation floats above full-screen apps and appears on the current Space.
+- The ritual works while the timer window is closed or hidden (ADR-0002, focus-timer-core AC-13).
+- Both windows stay sandboxed and show the one renderer bundle (CLAUDE.md, process boundary).
+
+## Considered options
+
+1. **Two windows: the invitation and the scene.** A small `panel` window holds the invitation. A
+   click opens a second, transparent window over one display for the dimming and the sunset. The
+   large window exists only after a click and only for the exhale and its ending. Trade-off: the
+   card cannot grow into the scene, so the dimming covers the change.
+2. **One transparent full-screen window for both.** The smoothest transition, but an invisible layer
+   would lie over the user's work for as long as the invitation waits, and one mistake in passing
+   clicks through would block the mouse everywhere.
+3. **Reuse the timer window.** The least code, but an ordinary window cannot sit above full-screen
+   apps or dim the work, and half the ritual would be lost.
+
+## Decision outcome
+
+**Chosen:** option 1, two windows. Main runs the ritual through one controller; its rules are pure
+and live in `src/shared/ritual.ts`. The windows only display the snapshots main sends them, over the
+IPC contract, like the timer window does.
+
+Options 2 and 3 fail on the decision drivers: option 2 puts an invisible layer over the user's work
+while the invitation waits, and option 3 cannot float above full-screen apps.
+
+### Window options and what the check showed
+
+Electron's documentation says a `panel` window floats above full-screen apps and appears on all
+Spaces, and that `showInactive()` shows a window without focusing it. It does not promise that
+typing stays undisturbed, or that the previous app comes back to the front. So the options were
+tried first on the owner's Mac (Darwin 27.2.0, Electron 45.2.1) with two throwaway windows and a
+third, hidden window standing in for the timer window. The owner ran it on 2026-12-17 with TextEdit in
+a normal window and in full screen, and reported that every check passed:
+
+| Check | Result |
+|---|---|
+| Type without stopping while the invitation appears | No letter lost |
+| One click on the invitation | The sunset opened on the first click (see the caveat below) |
+| Sunset over a full-screen app | Covered it |
+| Esc in the sunset | Closed it, and typing went back to the previous app |
+| Switching apps during the sunset | Closed it |
+| The hidden third window | Never appeared |
+
+The options that passed, and that the product windows use:
+
+- **Invitation:** `type: 'panel'`, `frame: false`, `transparent: true`, `resizable: false`,
+  `movable: false`, `fullscreenable: false`, `skipTaskbar: true`, `acceptFirstMouse: true`,
+  `show: false`, then `showInactive()`. The window is exactly the card (320 × 84), bottom centre of
+  the work area of the display that holds the pointer.
+- **Sunset:** the same options without `acceptFirstMouse`, the bounds of the whole display that
+  held the invitation, then `show()`. It takes the keyboard when it opens, and a `blur` ends it.
+
+No extra options were needed: not `focusable: false`, not `setAlwaysOnTop`, not
+`setVisibleOnAllWorkspaces`. They stay in reserve if a later check fails.
+
+**Caveat on the first click.** In the owner's log one invitation had focus for a while before the
+sunset opened. It may be an artefact of the throwaway page, which used a link. The first click on
+the real card is therefore a row of its own in
+[the verification checklist](../features/session-end-ritual/verification.md).
+
+### Deviation from the design: the keyboard decides how a window closes
+
+The design says the sunset "fades out within about a second". The throwaway windows closed at once,
+without a fade, and that is what the owner's check covered. A window that is fading is still a
+window: if it has the keyboard, the user's next letters go to it instead of their document. Ignoring
+the mouse does not release the keyboard, and dropping focus without closing was not tried on a Mac.
+So the rule, in `src/main/ritual-windows.ts`, is:
+
+- When the ritual goes to idle, a ritual window that has the keyboard is destroyed at once.
+- A window without the keyboard fades for 800 ms and ignores the mouse meanwhile.
+- When the invitation gives way to the sunset, the invitation fades, because the sunset takes the
+  keyboard.
+
+The sunset normally has the keyboard, so Esc, × and Start break end it abruptly. By this rule a
+switch to another app ends it with the fade, because the sunset has lost the keyboard by then. The
+invitation normally has no keyboard, so × fades it. None of this has been tried on a Mac yet; the
+checklist has rows for it. A letter in the right document matters more than the fade, and the design
+lists lost keystrokes under failure. If the abrupt end feels wrong, the way back is a spike that
+tries `hide()` followed by `showInactive()` or an equivalent on a Mac, to keep the fade without the
+keyboard.
+
+### Quit
+
+A quit closes the ritual first, without a fade, so the quit confirmation is never hidden under the
+sunset. If the quit is cancelled, the ritual does not come back: the timer window still shows the
+notice, and the user loses that one invitation.
+
+## Consequences
+
+**Positive**
+- Nothing invisible lies over the user's work while the invitation waits.
+- The invitation floats above full-screen apps without taking the keyboard, as the owner's check
+  showed on their Mac.
+- The ritual's rules are pure and unit-tested; main only applies their effects.
+- The same renderer bundle serves three windows, chosen by `?view=` in the page URL.
+
+**Negative**
+- Two windows to place, show and close, including when a display is unplugged.
+- The card cannot grow into the scene; the dimming has to cover the change.
+- Esc, × and Start break end the sunset abruptly, with no fade.
+- A cancelled quit costs the user the invitation that was showing.
+- The result of the check depends on one Mac and one version of macOS and Electron. Later macOS or
+  Electron versions can change it, so the checklist is run again on the packaged app.
+
+**Neutral**
+- The ritual state lives in main's memory only. Nothing is written to disk and no schema changes.
+- The chime is not part of this decision. It is chosen and recorded under roadmap decision D4.
+
+## Links
+
+- Design: [[../superpowers/specs/2026-12-16-session-end-ritual-design.md]]
+- Plan: [[../superpowers/plans/2026-12-16-session-end-ritual.md]]
+- Checks only a person can do: [[../features/session-end-ritual/verification.md]]
+- Related ADR: [[0002-run-the-timer-engine-in-the-main-process]]
+- Amended spec: [[../features/focus-timer-core/spec.md]] (AC-05, AC-06, AC-13, §6)

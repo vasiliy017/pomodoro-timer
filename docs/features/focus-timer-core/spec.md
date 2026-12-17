@@ -2,7 +2,7 @@
 status: Draft
 owner: "Vasiliy"
 reviewers: ["Tech Lead", "Security Lead"]
-updated_at: "2026-10-31"
+updated_at: "2026-12-17"
 feature_size: "M"
 ---
 
@@ -177,11 +177,26 @@ Skipping a ready break makes the next focus session the ready phase (a skipped l
 **When** the focus session's time runs out
 **Then** a system notification appears saying the focus session is complete and that a short break (or long break) is ready, and clicking it brings the timer window to the front; the same applies when a break ends («break over — focus session ready»)
 
+> **Note (2026-12-17):** at the end of a *focus session* the session-end ritual replaces the system
+> notification described here: an invitation card in the app's own window appears, and a click on it
+> opens the sunset and the break. The notification is sent instead of the ritual when the invitation
+> cannot be shown within 3 seconds or its page crashes (with the Dock bounce), and in quiet mode
+> (silently, with the Dock bounce). It is sent together with the invitation when macOS reports that
+> assistive technology is in use. The end of a break, and a phase that ended while the Mac slept
+> (AC-14), keep the notification as written. See the
+> [session-end ritual design](../../superpowers/specs/2026-12-16-session-end-ritual-design.md) and [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
+
 ### AC-06 (US-03) — cross-context
 
 **Given** the User has blocked notifications for the app in the Mac's settings, or Focus / Do Not Disturb is on
 **When** a phase ends
 **Then** the timer window still tells the User the phase has ended and shows the next phase ready — that message stays on the timer screen beside the ready phase until the User's next command or the next phase end, and is still there when the window is closed and reopened (the same holds for the «ended while the Mac was asleep» message, AC-14) — and the app's Dock icon bounces once (it does not keep bouncing), so the phase end is never completely silent; because the app cannot tell whether the Mac hid its notification, the Dock icon does this on every phase end; the app never opens or raises the timer window by itself, so with notifications blocked and the window closed, the single Dock bounce and the waiting message are the only signals
+
+> **Note (2026-12-17):** at the end of a focus session the ritual does not bounce the Dock icon; the
+> invitation is the signal, and the bounce comes back with the fallback and in quiet mode. Every
+> other phase end bounces as written. The rule that the app never opens or raises the *timer*
+> window by itself still holds: the invitation and the sunset are separate windows. The message
+> beside the ready phase stays on the timer screen as written. See the [session-end ritual design](../../superpowers/specs/2026-12-16-session-end-ritual-design.md) and [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
 
 ### AC-07 (US-04) — happy
 
@@ -225,6 +240,12 @@ Skipping a ready break makes the next focus session the ready phase (a skipped l
 **When** the User closes the timer window
 **Then** the focus session keeps running and its phase-end notification still arrives; clicking the Dock icon (or the notification) reopens the window, which shows the current remaining time immediately, not an older value counting down; there is only ever one timer window — reopening shows that same window, never a second one; if instead the User quits the app (⌘Q, Quit from the Dock or the app menu) while something would be lost — completed focus sessions in the cycle or a running or paused phase — the app first asks for confirmation and names what will be lost, as Restart cycle does (AC-12), and on cancel nothing changes; on confirm, or when macOS quits the app for logout, shutdown or restart (never asked, never blocked), the running phase ends uncounted and the next launch shows focus session 1 of 4 as the ready phase with the cycle at 0
 
+> **Note (2026-12-17):** with the timer window closed, a focus session's end is now shown by the
+> invitation instead of a notification (see the note under AC-05). The rest of this criterion, one
+> window, the quit confirmation and the OS quits, is unchanged. A quit closes the ritual first, so
+> the confirmation is never under the sunset; if the quit is cancelled, the ritual does not come
+> back, and the timer window still shows the notice. See [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
+
 ### AC-14 (US-09) — cross-context
 
 **Given** a focus session is running with 15:00 left and 1 completed in the cycle
@@ -247,6 +268,11 @@ Skipping a ready break makes the next focus session the ready phase (a skipped l
 | Background resource use | ≤ 1% average CPU over 10 minutes and Energy Impact «Low» while a phase runs with the window hidden or closed | Activity Monitor on the owner's Mac, manual check before shipping |
 | Command safety | 0 cases of two phases running at once, a focus session counted twice, the cycle advanced by anything but a completed focus session, or the cycle reset to 0 by anything outside the glossary's reset list (long break ended or skipped, Restart cycle, new day, quit), across 10,000 random command sequences (repeats, late commands from a timer window that was closed and reopened, clock changes checked against the current default in §8 Q1) | randomized property test over the timer rules in CI |
 | Launch time | ≤ 2 s from a cold launch to the timer screen showing a ready focus session | end-to-end boot test timing to first window; manual stopwatch check of the packaged app |
+
+> **Note (2026-12-17):** for the end of a focus session the phase-end latency target (≤ 1 s) is
+> measured to the invitation appearing, not to a notification. If the invitation cannot be shown, the
+> fallback signals may take up to 3 seconds. The end of a break is measured as written. The matching
+> manual check is check 4 in [verification.md](verification.md). See the [session-end ritual design](../../superpowers/specs/2026-12-16-session-end-ritual-design.md) and [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md).
 
 ## 6.1 Security / privacy
 
