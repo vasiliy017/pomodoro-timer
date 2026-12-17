@@ -1,0 +1,199 @@
+/*
+ * The outer layer only fades out (a transition); the veil and the scene inside it carry the
+ * fade-in (animations). A filled animation would override an opacity change on its own element,
+ * so the two never share one. See InvitationScreen.module.css.
+ */
+.sunset {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  overflow: hidden;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-out);
+}
+
+.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: var(--color-ritual-veil);
+  animation: appear var(--motion-duration-ritual-in) var(--motion-ease-out) both;
+}
+
+.scene {
+  position: relative;
+  width: min(var(--sunset-max-width), 88vw);
+  height: min(var(--sunset-max-height), 84vh);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(var(--color-dusk-sky-top), var(--color-dusk-sky-low) 70%);
+  color: var(--color-dusk-text);
+  animation: open var(--motion-duration-ritual-in) var(--motion-ease-out) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(12%) scale(0.86);
+  }
+}
+
+/* Back to front: the sky (the scene itself), the night over it, the sun, the hill. */
+.night,
+.sun,
+.hill {
+  position: absolute;
+}
+
+.night {
+  inset: 0;
+  background: linear-gradient(var(--color-dusk-night-top), var(--color-dusk-night-low) 72%);
+  animation: nightfall var(--sunset-duration) linear both;
+}
+
+.sun {
+  top: 20%;
+  left: 50%;
+  width: 18%;
+  margin-left: -9%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-full);
+  background: var(--color-dusk-sun);
+  animation: set var(--sunset-duration) var(--motion-ease-sunset) both;
+}
+
+.hill {
+  right: -10%;
+  bottom: -34%;
+  left: -10%;
+  height: 72%;
+  border-radius: 50% 50% 0 0;
+  background: var(--color-dusk-hill);
+}
+
+@keyframes nightfall {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Ends with the whole sun behind the hill. */
+@keyframes set {
+  to {
+    transform: translateY(210%);
+  }
+}
+
+/* All text stays on the hill: the sky is too light for it at first. */
+.earlyLine,
+.ending {
+  position: absolute;
+  right: 0;
+  bottom: var(--space-8);
+  left: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.earlyLine,
+.endingText {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}
+
+.earlyLine {
+  animation: passBy var(--sunset-duration) linear both;
+}
+
+/* At 30 s: in from 1.5 to 3 s, out from 9 to 10.5 s. */
+@keyframes passBy {
+  0%,
+  5% {
+    opacity: 0;
+  }
+
+  10%,
+  30% {
+    opacity: 1;
+  }
+
+  35%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.ending {
+  animation: appear var(--motion-duration-ritual-in) var(--motion-ease-out) both;
+}
+
+.endingText {
+  margin: 0 0 var(--space-3);
+}
+
+/* The scene's own colours: the kit's light label on its accent is only 3.4:1 in light mode. */
+.ending .action {
+  background: var(--color-dusk-text);
+  color: var(--color-dusk-hill);
+}
+
+.ending .action:focus-visible {
+  outline-color: var(--color-dusk-text);
+}
+
+/* Carries its own backing, because the sky behind it goes from light to dark. */
+.leave {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-dusk-hill) 70%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.leave:hover {
+  background: var(--color-dusk-hill);
+}
+
+/* Inside the backing, where the ring stands out against any sky. */
+.leave:focus-visible {
+  outline: 2px solid var(--color-dusk-text);
+  outline-offset: calc(var(--space-1) * -1);
+}
+
+/* Reduced motion: the same dusk, caught as the sun touches the hill, for the same time. */
+.scene[data-still] .night {
+  opacity: 0.6;
+  animation: none;
+}
+
+.scene[data-still] .sun {
+  transform: translateY(105%);
+  animation: none;
+}
+
+.scene[data-still] .earlyLine {
+  animation: none;
+}
