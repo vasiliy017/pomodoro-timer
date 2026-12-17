@@ -2,6 +2,8 @@ import { app } from 'electron'
 import { systemClock } from './clock'
 import { broadcast, registerIpcHandlers } from './ipc'
 import { installQuitGuard, showQuitConfirmation } from './quit-guard'
+import { createRitualController } from './ritual-controller'
+import { createRitualWindows } from './ritual-windows'
 import { createSignals } from './signals'
 import { createSettingsStore } from './store'
 import { subscribeSystemEvents } from './system-events'
@@ -15,13 +17,22 @@ function start(): void {
   // Called only after the window below exists: by a notification click, the Dock or a relaunch.
   const showTimerWindow = () => timerWindow.show()
 
+  const signals = createSignals({ onClick: showTimerWindow })
   const timer = createTimerService({
     clock: systemClock,
-    signals: createSignals({ onClick: showTimerWindow }),
+    signals,
     broadcast: (snapshot) => broadcast('timerState', snapshot),
     config: resolveTimerConfig(app.isPackaged, process.env['POMODORO_TEST_TIMER_CONFIG'])
   })
-  registerIpcHandlers({ timer })
+  // Not connected to the timer yet: nothing starts the ritual until the timer feeds it.
+  const ritual = createRitualController({
+    now: () => systemClock.now(),
+    signals,
+    createWindows: createRitualWindows,
+    broadcast: (snapshot) => broadcast('ritualState', snapshot),
+    assistiveTechActive: () => app.accessibilitySupportEnabled
+  })
+  registerIpcHandlers({ timer, ritual })
   const timerWindow = createTimerWindow()
 
   const quitGuard = installQuitGuard({

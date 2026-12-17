@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventChannels, invokeChannels } from '@shared/ipc'
+import type { RitualSnapshot } from '@shared/ritual'
 import type { CommandOutcome, TimerSnapshot } from '@shared/timer'
 
 const electron = vi.hoisted(() => {
@@ -30,6 +31,17 @@ const timer = {
   )
 }
 
+const ritualSnapshot: RitualSnapshot = {
+  stage: 'invitation',
+  quiet: false,
+  remindersShown: 0,
+  sunsetMs: 30_000
+}
+const ritual = {
+  getSnapshot: vi.fn(() => ritualSnapshot),
+  command: vi.fn((_payload: unknown) => ritualSnapshot)
+}
+
 function invoke(channel: string, ...args: unknown[]) {
   const handler = electron.handlers.get(channel)
   if (!handler) throw new Error(`no handler for ${channel}`)
@@ -40,7 +52,7 @@ beforeEach(() => {
   electron.handlers.clear()
   electron.windows.length = 0
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  registerIpcHandlers({ timer })
+  registerIpcHandlers({ timer, ritual })
 })
 
 describe('registerIpcHandlers', () => {
@@ -79,6 +91,22 @@ describe('registerIpcHandlers', () => {
     expect(console.error).toHaveBeenCalledWith('[ipc] timerCommand failed', expect.any(Error))
   })
 
+  it('ritualGetState returns the current ritual snapshot wrapped in ok', async () => {
+    await expect(invoke(invokeChannels.ritualGetState)).resolves.toEqual({
+      ok: true,
+      value: ritualSnapshot
+    })
+  })
+
+  it('ritualCommand passes the raw payload on and wraps the snapshot', async () => {
+    const payload = { type: 'setQuiet', quiet: 'yes', extra: 1 }
+    await expect(invoke(invokeChannels.ritualCommand, payload)).resolves.toEqual({
+      ok: true,
+      value: ritualSnapshot
+    })
+    expect(ritual.command).toHaveBeenCalledWith(payload)
+  })
+
   it('keeps ping working', async () => {
     await expect(invoke(invokeChannels.ping, 'x')).resolves.toEqual({ ok: true, value: 'pong: x' })
   })
@@ -101,6 +129,10 @@ describe('the contract', () => {
       timerGetState: 'timer:get-state',
       timerCommand: 'timer:command'
     })
-    expect(eventChannels).toEqual({ timerState: 'timer:state' })
+    expect(invokeChannels).toMatchObject({
+      ritualGetState: 'ritual:get-state',
+      ritualCommand: 'ritual:command'
+    })
+    expect(eventChannels).toEqual({ timerState: 'timer:state', ritualState: 'ritual:state' })
   })
 })
