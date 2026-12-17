@@ -29,6 +29,7 @@ const electron = vi.hoisted(() => {
     listeners = new Map<string, Listener[]>()
     webContents = new FakeWebContents()
     destroyed = false
+    focused = false
     bounds: Rect
     loadURL = vi.fn(() => Promise.resolve())
     loadFile = vi.fn((..._args: unknown[]) => Promise.resolve())
@@ -53,6 +54,10 @@ const electron = vi.hoisted(() => {
     }
     isDestroyed() {
       return this.destroyed
+    }
+    isFocused() {
+      this.assertAlive()
+      return this.focused
     }
     getBounds() {
       this.assertAlive()
@@ -366,6 +371,23 @@ describe('createRitualWindows', () => {
     expect(events.onFailed).not.toHaveBeenCalled()
   })
 
+  it('a window that crashes or fails to load while fading is destroyed at once, unreported', () => {
+    const windows = createRitualWindows(events)
+    const crashed = open(windows, 'invitation')
+    windows.sync('idle')
+    crashed?.webContents.emit('render-process-gone', {})
+    expect(crashed?.destroy).toHaveBeenCalledOnce()
+
+    windows.sync('sunset')
+    const unloaded = windowAt(1)
+    windows.sync('idle')
+    unloaded.webContents.emit('did-fail-load', -6, 'ERR_FILE_NOT_FOUND', 'file:///x', true)
+    expect(unloaded.destroy).toHaveBeenCalledOnce()
+
+    expect(events.onFailed).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('a replaced window never reports a failure', () => {
     const windows = createRitualWindows(events)
     const invitation = open(windows, 'invitation')
@@ -374,7 +396,82 @@ describe('createRitualWindows', () => {
     invitation?.webContents.emit('render-process-gone', {})
 
     expect(events.onFailed).not.toHaveBeenCalled()
+    expect(invitation?.destroy).toHaveBeenCalledOnce()
     expect(windowAt(1).destroy).not.toHaveBeenCalled()
+  })
+
+  describe('the keyboard', () => {
+    it.each(['invitation', 'sunset'] as const)(
+      'a focused %s is destroyed at once when the stage goes to idle',
+      (stage) => {
+        const windows = createRitualWindows(events)
+        const window = open(windows, stage)
+        if (window) window.focused = true
+
+        windows.sync('idle')
+
+        expect(window?.destroy).toHaveBeenCalledOnce()
+        expect(vi.getTimerCount()).toBe(0)
+      }
+    )
+
+    it('an unfocused sunset still fades', () => {
+      const windows = createRitualWindows(events)
+      const sunset = open(windows, 'sunset')
+
+      windows.sync('idle')
+
+      expect(sunset?.destroy).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(FADE_OUT_MS)
+      expect(sunset?.destroy).toHaveBeenCalledOnce()
+    })
+
+    it('a focused invitation still fades when the sunset takes over', () => {
+      const windows = createRitualWindows(events)
+      const invitation = open(windows, 'invitation')
+      if (invitation) invitation.focused = true
+
+      windows.sync('sunset')
+
+      expect(invitation?.destroy).not.toHaveBeenCalled()
+      expect(invitation?.setIgnoreMouseEvents).toHaveBeenCalledWith(true)
+      vi.advanceTimersByTime(FADE_OUT_MS)
+      expect(invitation?.destroy).toHaveBeenCalledOnce()
+    })
+
+    it('a focused invitation that is already fading is destroyed when the stage goes to idle', () => {
+      const windows = createRitualWindows(events)
+      const invitation = open(windows, 'invitation')
+      windows.sync('sunset')
+      if (invitation) invitation.focused = true
+
+      windows.sync('idle')
+
+      expect(invitation?.destroy).toHaveBeenCalledOnce()
+      expect(vi.getTimerCount()).toBe(1)
+    })
+
+    it('a focused invitation that is still fading is destroyed when the sunset fails', () => {
+      const windows = createRitualWindows(events)
+      const invitation = open(windows, 'invitation')
+      windows.sync('sunset')
+      if (invitation) invitation.focused = true
+
+      windowAt(1).webContents.emit('render-process-gone', {})
+
+      expect(events.onFailed).toHaveBeenCalledOnce()
+      expect(invitation?.destroy).toHaveBeenCalledOnce()
+    })
+
+    it('an unfocused fading window is left to fade when the sunset fails', () => {
+      const windows = createRitualWindows(events)
+      const invitation = open(windows, 'invitation')
+      windows.sync('sunset')
+
+      windowAt(1).webContents.emit('render-process-gone', {})
+
+      expect(invitation?.destroy).not.toHaveBeenCalled()
+    })
   })
 
   it('an invitation destroyed from outside reports onFailed', () => {

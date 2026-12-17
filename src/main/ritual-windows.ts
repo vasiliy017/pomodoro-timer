@@ -68,6 +68,7 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
     const previous = current
     if (next === 'idle') {
       if (previous) fadeOut(previous)
+      releaseKeyboard()
       return
     }
     // The sunset covers the display that holds the invitation; anything else opens where the
@@ -151,11 +152,29 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
     entry.destroyTimer = setTimeout(() => destroy(entry), FADE_OUT_MS)
   }
 
+  /**
+   * A fading window still has the keyboard if it had it when it began to fade, and the user's next
+   * keystrokes would go to it instead of their document. Ignoring the mouse does not release the
+   * keyboard, and dropping focus without closing was not proven on a Mac, so such a window is
+   * destroyed at once. A window without focus can fade, and so can the invitation while the sunset
+   * takes the keyboard (that path never calls this).
+   */
+  function releaseKeyboard(): void {
+    for (const entry of [...fading]) {
+      if (!entry.window.isDestroyed() && entry.window.isFocused()) destroy(entry)
+    }
+  }
+
   function fail(entry: RitualWindow): void {
-    if (current !== entry) return
-    current = null
-    destroy(entry)
-    events.onFailed()
+    if (current === entry) {
+      current = null
+      destroy(entry)
+      releaseKeyboard()
+      events.onFailed()
+    } else if (fading.has(entry)) {
+      // Nothing is left to fade: the page is gone. This is not the ritual's failure.
+      destroy(entry)
+    }
   }
 
   /** The sunset was left: it reports that once, however many signals say so. */
