@@ -146,7 +146,9 @@ notice, and the user loses that one invitation.
 - Nothing invisible lies over the user's work while the invitation waits.
 - The invitation floats above full-screen apps without taking the keyboard. The owner's check
   showed this on their Mac with throwaway windows that had the same options except
-  `focusable: false`; the product windows have not been checked by hand yet.
+  `focusable: false`. In the product dev build the owner has since run four checks with TextEdit in
+  front, and all four passed (see the [roadmap](../roadmap.md)); the full checklist and the
+  packaged app are still to run.
 - The ritual's rules are pure and unit-tested; main only applies their effects.
 - The same renderer bundle serves three windows, chosen by `?view=` in the page URL.
 
