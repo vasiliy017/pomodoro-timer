@@ -13,6 +13,8 @@
   --color-text-muted: #7a6f66;
   --color-accent: #d9644a;
   --color-accent-soft: #f2c9bb;
+  /* the light centre of the ember on the invitation */
+  --color-ember-core: var(--color-accent-soft);
   --color-border: #e6dccf;
   --color-backdrop: rgb(43 38 34 / 35%);
 
@@ -68,6 +70,7 @@
     --color-text-muted: #a3978c;
     --color-accent: #ef8a6f;
     --color-accent-soft: #5a3428;
+    --color-ember-core: #ffd9c7;
     --color-border: #3a3430;
     --color-backdrop: rgb(0 0 0 / 50%);
   }

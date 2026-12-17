@@ -1,5 +1,22 @@
-/* The card fills its 320x84 window: no shadow (there is no room for one), a border instead. */
+/*
+ * Two layers, so the fade-out has nothing to fight: the outer one only fades out (a transition),
+ * the inner one carries the look and the fade-in (an animation). A filled animation would keep
+ * overriding an opacity change on its own element, and sharing one element would make the card
+ * jump to full opacity before fading out. As separate layers the two opacities multiply, so a
+ * card still fading in fades out from wherever it has got to.
+ */
 .invitation {
+  height: 100%;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-out);
+}
+
+.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The card fills its 320x84 window: no shadow (there is no room for one), a border instead. */
+.surface {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -10,13 +27,6 @@
   background: var(--color-surface);
   color: var(--color-text);
   animation: arrive var(--motion-duration-ritual-in) var(--motion-ease-out) both;
-  transition: opacity var(--motion-duration-slow) var(--motion-ease-out);
-}
-
-/* Once the stage has moved on, the card fades while main closes its window. */
-.leaving {
-  opacity: 0;
-  pointer-events: none;
 }
 
 @keyframes arrive {
@@ -51,7 +61,7 @@
   width: var(--space-8);
   height: var(--space-8);
   border-radius: var(--radius-full);
-  background: radial-gradient(circle at 50% 40%, var(--color-accent-soft), var(--color-accent));
+  background: radial-gradient(circle at 50% 40%, var(--color-ember-core), var(--color-accent));
 }
 
 .inhale {

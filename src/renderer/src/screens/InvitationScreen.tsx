@@ -25,26 +25,28 @@ export function InvitationScreen() {
 
   return (
     <div className={classes}>
-      <button type="button" className={styles.card} onClick={() => void send({ type: 'open' })}>
-        {/* Keyed by the reminder count so each reminder mounts a fresh ember and replays the breath. */}
-        <span
-          key={remindersShown}
-          className={inhale ? `${styles.ember} ${styles.inhale}` : styles.ember}
-          aria-hidden="true"
-        />
-        <span className={styles.text}>
-          <span className={styles.title}>Focus session complete</span>
-          <span className={styles.invitationText}>{invitation}</span>
-        </span>
-      </button>
-      <button
-        type="button"
-        className={styles.dismiss}
-        aria-label="Dismiss"
-        onClick={() => void send({ type: 'close' })}
-      >
-        <span aria-hidden="true">×</span>
-      </button>
+      <div className={styles.surface}>
+        <button type="button" className={styles.card} onClick={() => void send({ type: 'open' })}>
+          {/* Keyed by the reminder count so each reminder mounts a fresh ember and replays the breath. */}
+          <span
+            key={remindersShown}
+            className={inhale ? `${styles.ember} ${styles.inhale}` : styles.ember}
+            aria-hidden="true"
+          />
+          <span className={styles.text}>
+            <span className={styles.title}>Focus session complete</span>
+            <span className={styles.invitationText}>{invitation}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className={styles.dismiss}
+          aria-label="Dismiss"
+          onClick={() => void send({ type: 'close' })}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
     </div>
   )
 }
