@@ -91,6 +91,24 @@ async function launch(config: Record<string, number>, userData?: string): Promis
   }
 }
 
+/**
+ * The app's windows without the ritual's (their URL names a `view=`). The tests below promise
+ * that there is exactly one.
+ */
+function timerWindows(app: ElectronApplication): Promise<{ id: number; visible: boolean }[]> {
+  return app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .filter((window) => !window.webContents.getURL().includes('view='))
+      .map((window) => ({ id: window.id, visible: window.isVisible() }))
+  )
+}
+
+/** Closes the timer window the way its close button does. */
+async function closeTimerWindow(app: ElectronApplication): Promise<void> {
+  const [timer] = await timerWindows(app)
+  await app.evaluate(({ BrowserWindow }, id) => BrowserWindow.fromId(id)?.close(), timer?.id ?? -1)
+}
+
 /** Launches again outside Playwright: a losing second instance quits before it can be attached. */
 function launchSecondInstance(userData: string): Promise<number | null> {
   const electronPath = createRequire(import.meta.url)('electron') as string
@@ -358,10 +376,8 @@ test.describe('timer flows', () => {
       })
 
       // Closing the window only hides it (ADR-0009).
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
-      expect(
-        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible())
-      ).toBe(false)
+      await closeTimerWindow(app)
+      expect((await timerWindows(app))[0]?.visible).toBe(false)
 
       for (let end = 1; end <= PHASE_ENDS; end++) {
         // Each next phase waits ready (AC-08), so main gets the Start over the bridge.
@@ -388,9 +404,7 @@ test.describe('timer flows', () => {
       await expect(window.getByRole('heading', { name: 'Short break' })).toBeVisible()
       await expect(window.getByRole('status')).toHaveText('Focus session complete')
       await expect(window.getByText('3 of 4 completed')).toBeVisible()
-      expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(
-        1
-      )
+      expect(await timerWindows(app)).toHaveLength(1)
     } finally {
       await close()
     }
@@ -400,7 +414,7 @@ test.describe('timer flows', () => {
     const { app, window, close } = await launch({ focusMs: 60_000 })
     try {
       await window.getByRole('button', { name: 'Start', exact: true }).click()
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
+      await closeTimerWindow(app)
       await window.waitForTimeout(3_000)
       await app.evaluate(({ app }) => app.emit('activate'))
       const shown = await window.evaluate(async () => {
@@ -442,18 +456,15 @@ test.describe('timer flows', () => {
   test('a second launch reuses the one window and quits (AC-13)', async () => {
     const userData = mkdtempSync(join(tmpdir(), 'pomodoro-e2e-'))
     const { app, close } = await launch({}, userData)
-    const isVisible = () =>
-      app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible())
+    const isVisible = async () => (await timerWindows(app))[0]?.visible
     try {
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close())
+      await closeTimerWindow(app)
       expect(await isVisible()).toBe(false)
 
       expect(await launchSecondInstance(userData)).toBe(0)
 
       await expect.poll(isVisible).toBe(true)
-      expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(
-        1
-      )
+      expect(await timerWindows(app)).toHaveLength(1)
     } finally {
       await close()
       rmSync(userData, { recursive: true, force: true })
