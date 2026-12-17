@@ -26,6 +26,7 @@ interface PhaseEndRecord {
 /** What these tests record on the main process's `globalThis`. */
 interface MainRecords {
   phaseEnd?: PhaseEndRecord
+  lastWindowClosedAt?: number
   ritualWindowsWhenAsked?: number[]
 }
 
@@ -128,6 +129,18 @@ async function recordPhaseEnd(app: ElectronApplication): Promise<() => Promise<P
   return () => app.evaluate(() => (globalThis as MainRecords).phaseEnd as PhaseEndRecord)
 }
 
+/** Notes when each window opened from now on closes; returns the latest of those times. */
+async function recordWindowCloses(
+  app: ElectronApplication
+): Promise<() => Promise<number | undefined>> {
+  await app.evaluate(({ app }) => {
+    app.on('browser-window-created', (_event, window) => {
+      window.once('closed', () => ((globalThis as MainRecords).lastWindowClosedAt = Date.now()))
+    })
+  })
+  return () => app.evaluate(() => (globalThis as MainRecords).lastWindowClosedAt)
+}
+
 async function expectReadyBreak(window: Page): Promise<void> {
   await expect(window.getByRole('heading', { name: 'Short break' })).toBeVisible()
   await expect(window.getByText('Ready', { exact: true })).toBeVisible()
@@ -140,14 +153,27 @@ test.describe('session-end ritual', () => {
     const { app, window, close } = launched
     try {
       const phaseEnd = await recordPhaseEnd(app)
+      const lastWindowClosedAt = await recordWindowCloses(app)
       const sunset = await openSunset(launched)
       await closing(sunset, () => sunset.getByRole('button', { name: 'Start break' }).click())
 
       await expect(window.getByRole('heading', { name: 'Short break' })).toBeVisible()
       await expect(window.getByText('Running', { exact: true })).toBeVisible()
-      await expect
-        .poll(() => ritualWindowCount(app), { timeout: CLOSE_BUDGET_MS, intervals: [50] })
-        .toBe(0)
+      await expect.poll(() => ritualWindowCount(app)).toBe(0)
+
+      // Both times come from main, so the waits above do not hide a window that stayed too long.
+      const breakStartedAt = await window.evaluate(async () => {
+        const state = await (globalThis as unknown as PageGlobals).api.timerGetState()
+        return state.ok && state.value.endsAt !== null
+          ? state.value.endsAt - state.value.durationMs
+          : null
+      })
+      expect(breakStartedAt).not.toBeNull()
+      const stayed = ((await lastWindowClosedAt()) ?? NaN) - (breakStartedAt as number)
+      expect(
+        stayed,
+        `the last window closed ${stayed} ms after the break started`
+      ).toBeLessThanOrEqual(CLOSE_BUDGET_MS)
       // The invitation stood in for the system signals.
       expect(await phaseEnd()).toEqual({ windowsOpened: 2, dockBounces: 0 })
     } finally {
