@@ -40,7 +40,7 @@ const electron = vi.hoisted(() => {
       this.destroyed = true
       this.emit('closed')
     })
-    setIgnoreMouseEvents = vi.fn(() => this.assertAlive())
+    setIgnoreMouseEvents = vi.fn((_ignore: boolean) => this.assertAlive())
     setBounds = vi.fn((bounds: Rect) => {
       this.assertAlive()
       this.bounds = bounds
@@ -99,7 +99,8 @@ vi.mock('electron', () => ({
   screen: electron.screen
 }))
 
-const { createRitualWindows, invitationBounds, FADE_OUT_MS } = await import('./ritual-windows')
+const { createRitualWindows, invitationBounds, CLICK_THROUGH_MS, FADE_OUT_MS } =
+  await import('./ritual-windows')
 
 const primary: FakeDisplay = {
   id: 1,
@@ -184,6 +185,17 @@ describe('createRitualWindows', () => {
     expect(invitation.show).not.toHaveBeenCalled()
     expect(invitation.focus).not.toHaveBeenCalled()
     expect(events.onInvitationShown).toHaveBeenCalledOnce()
+  })
+
+  it('only the invitation refuses the keyboard; neither window can be moved or resized', () => {
+    const windows = createRitualWindows(events)
+    windows.sync('invitation')
+    windows.sync('sunset')
+
+    const fixed = { resizable: false, movable: false, fullscreenable: false, skipTaskbar: true }
+    expect(windowAt(0).options).toMatchObject({ ...fixed, focusable: false })
+    expect(windowAt(1).options).toMatchObject(fixed)
+    expect(windowAt(1).options).not.toHaveProperty('focusable')
   })
 
   it('each window loads its own view', () => {
@@ -296,6 +308,65 @@ describe('createRitualWindows', () => {
 
     expect(windowAt(0).showInactive).not.toHaveBeenCalled()
     expect(events.onInvitationShown).not.toHaveBeenCalled()
+  })
+
+  describe('while the invitation is still almost invisible', () => {
+    it('clicks go to the app below, and the card takes them after the delay', () => {
+      const invitation = open(createRitualWindows(events), 'invitation')
+
+      expect(invitation?.setIgnoreMouseEvents.mock.calls).toEqual([[true]])
+      const [ignored] = invitation?.setIgnoreMouseEvents.mock.invocationCallOrder ?? []
+      const [shown] = invitation?.showInactive.mock.invocationCallOrder ?? []
+      expect(ignored).toBeLessThan(shown ?? 0)
+      expect(events.onInvitationShown).toHaveBeenCalledOnce()
+
+      vi.advanceTimersByTime(CLICK_THROUGH_MS - 1)
+      expect(invitation?.setIgnoreMouseEvents).toHaveBeenCalledOnce()
+      vi.advanceTimersByTime(1)
+      expect(invitation?.setIgnoreMouseEvents.mock.calls).toEqual([[true], [false]])
+    })
+
+    it.each(['idle', 'sunset'] as const)(
+      'going to %s meanwhile never turns the mouse back on',
+      (next) => {
+        const windows = createRitualWindows(events)
+        const invitation = open(windows, 'invitation')
+        vi.advanceTimersByTime(CLICK_THROUGH_MS - 1)
+
+        windows.sync(next)
+        expect(vi.getTimerCount()).toBe(1) // the fade's own
+        vi.advanceTimersByTime(CLICK_THROUGH_MS + FADE_OUT_MS)
+
+        expect(invitation?.setIgnoreMouseEvents).not.toHaveBeenCalledWith(false)
+        expect(invitation?.destroy).toHaveBeenCalledOnce()
+      }
+    )
+
+    it('closeNow leaves no timer', () => {
+      const windows = createRitualWindows(events)
+      open(windows, 'invitation')
+      expect(vi.getTimerCount()).toBe(1)
+      windows.closeNow()
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it.each([
+      ['destroyed from outside', (w: ReturnType<typeof windowAt>) => w.destroy()],
+      [
+        'lost to a crash',
+        (w: ReturnType<typeof windowAt>) => w.webContents.emit('render-process-gone', {})
+      ]
+    ])('a window %s leaves no timer', (_how, lose) => {
+      open(createRitualWindows(events), 'invitation')
+      lose(windowAt(0))
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('the sunset takes the mouse from the start', () => {
+      const sunset = open(createRitualWindows(events), 'sunset')
+      expect(sunset?.setIgnoreMouseEvents).not.toHaveBeenCalled()
+      expect(vi.getTimerCount()).toBe(0)
+    })
   })
 
   it('blur on the open sunset reports onLeft; blur while it fades does not', () => {

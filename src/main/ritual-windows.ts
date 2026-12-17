@@ -20,6 +20,13 @@ export interface RitualWindows {
 /** How long a closing window stays for its page to fade out. Longer than --motion-duration-slow. */
 export const FADE_OUT_MS = 800
 
+/**
+ * How long a new invitation lets clicks through to the app below. It fades in over
+ * --motion-duration-ritual-in, and a click meant for what it covers must not land on a card that
+ * can hardly be seen yet.
+ */
+export const CLICK_THROUGH_MS = 700
+
 const INVITATION_WIDTH = 320
 const INVITATION_HEIGHT = 84
 /** The gap between the card and the bottom of the work area. */
@@ -46,6 +53,8 @@ interface RitualWindow {
   displayId: number
   /** The sunset already reported that it was left. */
   left: boolean
+  /** Set while a new invitation still lets clicks through. */
+  clickTimer?: ReturnType<typeof setTimeout>
   /** Set while the window fades out. */
   destroyTimer?: ReturnType<typeof setTimeout>
 }
@@ -99,7 +108,9 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
       fullscreenable: false,
       skipTaskbar: true,
       // Only the invitation sits over another app's window, so only it must take the first click.
-      ...(invitation && { acceptFirstMouse: true }),
+      // It must never take the keyboard: `showInactive` covers its appearance, but a mouse press on
+      // a focusable window can still give it the keys meant for the user's document.
+      ...(invitation && { acceptFirstMouse: true, focusable: false }),
       show: false,
       ...(invitation ? invitationBounds(display.workArea) : display.bounds),
       webPreferences: rendererWebPreferences
@@ -109,8 +120,12 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
     window.once('ready-to-show', () => {
       if (current !== entry) return
       if (invitation) {
+        window.setIgnoreMouseEvents(true)
         // `showInactive` keeps the invitation from taking the keyboard away from the user's work.
         window.showInactive()
+        entry.clickTimer = setTimeout(() => {
+          if (current === entry) window.setIgnoreMouseEvents(false)
+        }, CLICK_THROUGH_MS)
         events.onInvitationShown()
       } else {
         window.show()
@@ -122,11 +137,9 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
       })
     }
     window.on('closed', () => {
+      forget(entry)
       // Our own destroy has already dropped the window, so this is somebody else closing it.
-      if (current !== entry) {
-        forget(entry)
-        return
-      }
+      if (current !== entry) return
       current = null
       if (invitation) events.onFailed()
       else leave(entry)
@@ -146,6 +159,7 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
   /** The window stops catching the mouse now and goes once its page has faded out. */
   function fadeOut(entry: RitualWindow): void {
     current = null
+    clearTimeout(entry.clickTimer)
     if (entry.window.isDestroyed()) return
     entry.window.setIgnoreMouseEvents(true)
     fading.add(entry)
@@ -191,6 +205,7 @@ export function createRitualWindows(events: RitualWindowEvents): RitualWindows {
   }
 
   function forget(entry: RitualWindow): void {
+    clearTimeout(entry.clickTimer)
     clearTimeout(entry.destroyTimer)
     fading.delete(entry)
   }

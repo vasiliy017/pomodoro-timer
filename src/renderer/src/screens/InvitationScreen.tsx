@@ -44,7 +44,9 @@ export function InvitationScreen() {
           aria-label="Dismiss"
           onClick={() => void send({ type: 'close' })}
         >
-          <span aria-hidden="true">×</span>
+          <span className={styles.mark} aria-hidden="true">
+            ×
+          </span>
         </button>
       </div>
     </div>
