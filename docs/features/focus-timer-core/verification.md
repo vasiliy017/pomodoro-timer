@@ -2,7 +2,7 @@
 status: Draft
 owner: "Vasiliy"
 reviewers: []
-updated_at: "2026-10-31"
+updated_at: "2026-12-17"
 feature_size: "M"
 ---
 
@@ -22,6 +22,12 @@ feature_size: "M"
 2. Allow notifications for Pomodoro Timer when macOS asks. For check 9, block them afterwards.
 3. Keep Activity Monitor open (View → Columns: % CPU, Energy Impact, App Nap).
 
+> **Note (2026-12-17):** check 4 now expects the session-end ritual's invitation instead of the
+> notification and the Dock bounce at the end of a focus session (see the note under AC-05 in
+> [spec.md](spec.md) and [repo ADR-0004](../../adr/0004-show-the-session-end-ritual-in-two-windows.md)). The
+> ritual's own checks are in [the session-end ritual checklist](../session-end-ritual/verification.md).
+> Checks 6 and 9 are about a phase that ended in sleep and a break's end, and stay as written.
+
 Fill **Result** with `pass` or `fail` plus what you saw, and **Date** with the run date. A `fail`
 row names the fallback to take.
 
@@ -30,9 +36,9 @@ row names the fallback to take.
 | # | Check | Steps | Expected (quoted) | If it fails | Result | Date |
 |---|---|---|---|---|---|---|
 | 1 | QG-6 Launch time | Quit the app. Start a stopwatch and open the app from Finder. Stop it when «Focus session 1 of 4» and `25:00` appear | "≤ 2 s from a cold launch to the timer screen showing a ready focus session" ([spec.md](spec.md) §6) | Profile the launch. The automated boot test has the same 2 s bound, so compare it with this run | | |
-| 2 | Risk 2a — App Nap opt-out in the bundle | `plutil -extract NSAppSleepDisabled raw "dist/mac-arm64/Pomodoro Timer.app/Contents/Info.plist"` | Prints `true` ([ADR-0004](adr/0004-disable-app-nap-in-the-app-bundle.md)) | Check `mac.extendInfo` in `electron-builder.yml` | pass: `true` for arm64 and x64 (checked by `implement`, T15) | 2026-10-31 |
-| 3 | Risk 2b + QG-5 — App Nap and background CPU | Start a focus session, close the window, leave the Mac awake for 10 minutes. Read the app's row in Activity Monitor | App Nap column «No». "≤ 1% average CPU over 10 minutes and Energy Impact «Low» while a phase runs with the window hidden or closed" ([spec.md](spec.md) §6) | Revisit [ADR-0004](adr/0004-disable-app-nap-in-the-app-bundle.md). Look for another throttling source ([sad.md](sad.md) §11 risk 2) | | |
-| 4 | QG-1 — Phase end after 30 minutes in the background | Start a focus session, close the window, work in other apps for 25 minutes. Note the wall-clock time the session should end | "≤ 1 s from a phase's scheduled end to its notification and on-screen change, window hidden or closed, Mac awake" ([spec.md](spec.md) §6). One notification and one Dock bounce. Reopening from the Dock shows the ready short break with the notice | Revisit [ADR-0004](adr/0004-disable-app-nap-in-the-app-bundle.md) / [ADR-0003](adr/0003-arm-one-deadline-timeout-in-main.md) (risk 2) | | |
+| 2 | Risk 2a — App Nap opt-out in the bundle | `plutil -extract NSAppSleepDisabled raw "dist/mac-arm64/Pomodoro Timer.app/Contents/Info.plist"` | Prints `true` ([focus-timer-core ADR-0004](adr/0004-disable-app-nap-in-the-app-bundle.md)) | Check `mac.extendInfo` in `electron-builder.yml` | pass: `true` for arm64 and x64 (checked by `implement`, T15) | 2026-10-31 |
+| 3 | Risk 2b + QG-5 — App Nap and background CPU | Start a focus session, close the window, leave the Mac awake for 10 minutes. Read the app's row in Activity Monitor | App Nap column «No». "≤ 1% average CPU over 10 minutes and Energy Impact «Low» while a phase runs with the window hidden or closed" ([spec.md](spec.md) §6) | Revisit [focus-timer-core ADR-0004](adr/0004-disable-app-nap-in-the-app-bundle.md). Look for another throttling source ([sad.md](sad.md) §11 risk 2) | | |
+| 4 | QG-1 — Phase end after 30 minutes in the background | Start a focus session, close the window, work in other apps for 25 minutes. Note the wall-clock time the session should end | "≤ 1 s from a phase's scheduled end to its notification and on-screen change, window hidden or closed, Mac awake" ([spec.md](spec.md) §6). Since 2026-12-17 the end of a focus session is the invitation, not a notification: the invitation card appears within 1 s, with no notification and no Dock bounce. Reopening from the Dock shows the ready short break with the notice | Revisit [focus-timer-core ADR-0004](adr/0004-disable-app-nap-in-the-app-bundle.md) / [ADR-0003](adr/0003-arm-one-deadline-timeout-in-main.md) (risk 2) | | |
 | 5 | QG-3 — Timing accuracy over a real 25 minutes | Start a focus session beside the menu-bar clock (seconds on). Close and reopen the window twice and lock the screen once during the run | "remaining time shown never more than 1 s off wall-clock time over a 25-minute focus session, including after reopening the window or waking the Mac" ([spec.md](spec.md) §6). A locked screen is not sleep: the session ends as usual (AC-14) | Check `useTimerState` against `endsAt` ([ADR-0006](adr/0006-push-snapshots-on-change-and-count-down-in-the-window.md)) | | |
 | 6 | Risk 1a — Lid-close sleep past the end | Start a focus session with less than 5 minutes left (use Skip/Reset to get there, or wait). Close the lid for 10 minutes, then open it | The window says the focus session ended while the Mac was asleep and was not counted. The cycle is unchanged, a short break is ready, and exactly one notification says so (AC-14) | Add the lateness fallback named in [ADR-0005](adr/0005-feed-sleep-and-wake-into-the-rules-from-powermonitor.md) ([sad.md](sad.md) §11 risk 1) | | |
 | 7 | Risk 1b — Lid-close sleep before the end | Start a focus session with 15:00 left. Close the lid for 5 minutes, then open it | "the focus session simply continues with 10:00 left" (AC-14). No notification | As above ([ADR-0005](adr/0005-feed-sleep-and-wake-into-the-rules-from-powermonitor.md)) | | |

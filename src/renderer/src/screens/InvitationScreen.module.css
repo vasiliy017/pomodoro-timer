@@ -1,0 +1,156 @@
+/*
+ * Two layers, so the fade-out has nothing to fight: the outer one only fades out (a transition),
+ * the inner one carries the look and the fade-in (an animation). A filled animation would keep
+ * overriding an opacity change on its own element, and sharing one element would make the card
+ * jump to full opacity before fading out. As separate layers the two opacities multiply, so a
+ * card still fading in fades out from wherever it has got to.
+ */
+.invitation {
+  height: 100%;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-out);
+}
+
+.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/*
+ * The card fills its 320x84 window: no shadow (there is no room for one), a border instead. The two
+ * buttons draw that border and share the whole card between them, so no press lands beside both.
+ */
+.surface {
+  display: flex;
+  height: 100%;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  animation: arrive var(--motion-duration-ritual-in) var(--motion-ease-out) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-right: 0;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ember {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle at 50% 40%, var(--color-ember-core), var(--color-accent));
+}
+
+.inhale {
+  animation: inhale var(--motion-duration-inhale) var(--motion-ease-in-out);
+}
+
+@keyframes inhale {
+  0%,
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.invitationText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-wrap: balance;
+}
+
+/* The whole strip at the right of the card is the button; the mark inside it is what shows. */
+.dismiss {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 100%;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-left: 0;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-lg);
+  line-height: var(--line-height-tight);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.dismiss:hover .mark {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+/*
+ * The buttons have square inner corners and no room outside the card, so neither draws its own
+ * ring: the card's is a rounded one inside it, and the strip's goes around the mark.
+ */
+.card:focus-visible,
+.dismiss:focus-visible {
+  outline: none;
+}
+
+.card:focus-visible::after {
+  position: absolute;
+  inset: var(--space-1);
+  border-radius: calc(var(--radius-lg) - var(--space-1));
+  outline: 2px solid var(--color-accent);
+  content: '';
+}
+
+.dismiss:focus-visible .mark {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}

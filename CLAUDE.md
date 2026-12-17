@@ -32,6 +32,14 @@ The timer state lives in main (ADR-0002). Remaining time is derived from stored 
 `src/shared/timer.ts` (created by the Focus timer core step), unit-tested with fake timers; the
 renderer only displays the state main broadcasts on `timer:state`.
 
+## Session-end ritual
+
+- The ritual rules are pure and live in `src/shared/ritual.ts`, separate from the timer rules.
+- `src/main/ritual-controller.ts` holds the ritual state and runs its effects;
+  `src/main/ritual-windows.ts` owns its two windows (ADR-0004).
+- The ritual windows load the one renderer bundle with `?view=invitation` or `?view=sunset`;
+  `src/renderer/src/Root.tsx` picks the screen.
+
 ## IPC contract
 
 - Every renderer → main call is declared once in `InvokeContract` in `src/shared/ipc.ts`, with its

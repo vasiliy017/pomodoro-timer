@@ -38,7 +38,7 @@ export function phaseEndMessage(
 }
 
 export interface Signals {
-  notify(notice: Notice, ready: ReadyPhase): void
+  notify(notice: Notice, ready: ReadyPhase, options?: { silent?: boolean }): void
   bounceDock(): void
   /** Notifications still held for their click handler. */
   pendingNotifications(): number
@@ -53,9 +53,12 @@ export function createSignals({ onClick }: { onClick: () => void }): Signals {
   const pending = new Set<Notification>()
 
   return {
-    notify(notice, ready) {
+    notify(notice, ready, options) {
       if (!Notification.isSupported()) return
-      const notification = new Notification(phaseEndMessage(notice, ready))
+      const notification = new Notification({
+        ...phaseEndMessage(notice, ready),
+        ...(options?.silent !== undefined && { silent: options.silent })
+      })
       notification.on('click', () => {
         pending.delete(notification)
         onClick()

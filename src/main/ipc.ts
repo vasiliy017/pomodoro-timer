@@ -9,6 +9,7 @@ import {
   type InvokeResult
 } from '@shared/ipc'
 import { err, ok } from '@shared/result'
+import type { RitualController } from './ritual-controller'
 import type { TimerService } from './timer-service'
 
 type Handlers = {
@@ -17,14 +18,18 @@ type Handlers = {
 
 export interface IpcDependencies {
   timer: Pick<TimerService, 'getSnapshot' | 'command'>
+  ritual: Pick<RitualController, 'getSnapshot' | 'command'>
 }
 
-function createHandlers({ timer }: IpcDependencies): Handlers {
+function createHandlers({ timer, ritual }: IpcDependencies): Handlers {
   return {
     ping: (message) => `pong: ${message}`,
     timerGetState: () => timer.getSnapshot(),
     // The payload is untrusted at runtime: the service checks it with isTimerCommand.
-    timerCommand: (command) => timer.command(command)
+    timerCommand: (command) => timer.command(command),
+    ritualGetState: () => ritual.getSnapshot(),
+    // Untrusted as well: the controller checks it with isRitualCommand.
+    ritualCommand: (command) => ritual.command(command)
   }
 }
 

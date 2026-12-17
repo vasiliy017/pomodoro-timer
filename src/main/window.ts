@@ -1,5 +1,5 @@
-import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { BrowserWindow } from 'electron'
+import { loadRendererPage, rendererWebPreferences } from './renderer-page'
 
 export interface TimerWindow {
   window: BrowserWindow
@@ -20,12 +20,7 @@ export function createTimerWindow(): TimerWindow {
     fullscreenable: false,
     show: false,
     title: 'Pomodoro Timer',
-    webPreferences: {
-      preload: join(import.meta.dirname, '../preload/index.cjs'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
+    webPreferences: rendererWebPreferences
   })
   let closable = false
 
@@ -36,12 +31,7 @@ export function createTimerWindow(): TimerWindow {
     window.hide()
   })
 
-  const devServerUrl = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && devServerUrl) {
-    void window.loadURL(devServerUrl)
-  } else {
-    void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  }
+  loadRendererPage(window)
 
   return {
     window,
