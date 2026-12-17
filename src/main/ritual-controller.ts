@@ -208,8 +208,11 @@ export function createRitualController(options: RitualControllerOptions): Ritual
       showTimeout = reminderTimeout = undefined
       queue.length = 0
       inHand = kept = null
+      const changed = state.stage !== 'idle'
       state = { ...createRitualState(), quiet: state.quiet }
       safely('closeNow', () => windows.closeNow())
+      // A quit can still be cancelled, and the timer window must not keep a dead invitation.
+      if (changed) safely('broadcast', () => broadcast(toRitualSnapshot(state, config)))
     }
   }
 }

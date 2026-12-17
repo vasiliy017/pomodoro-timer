@@ -301,4 +301,34 @@ describe('closeNow', () => {
     expect(t.windows.sync).toHaveBeenCalledWith('invitation')
     expect(t.controller.getSnapshot().stage).toBe('invitation')
   })
+
+  it('broadcasts the idle snapshot once when it closes an invitation', () => {
+    const t = setup()
+    t.endPhase(focusNotice, toBreak)
+    t.events().onInvitationShown()
+    t.broadcast.mockClear()
+    t.controller.closeNow()
+    expect(t.broadcast).toHaveBeenCalledOnce()
+    expect(t.lastBroadcast()?.stage).toBe('idle')
+  })
+
+  it('broadcasts nothing while idle', () => {
+    const t = setup()
+    t.controller.closeNow()
+    expect(t.broadcast).not.toHaveBeenCalled()
+    expect(t.windows.closeNow).toHaveBeenCalledOnce()
+  })
+
+  it('a broadcast that throws does not stop it', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const t = setup()
+    t.endPhase(focusNotice, toBreak)
+    t.events().onInvitationShown()
+    t.broadcast.mockImplementation(() => {
+      throw new Error('window gone')
+    })
+    expect(() => t.controller.closeNow()).not.toThrow()
+    expect(t.windows.closeNow).toHaveBeenCalledOnce()
+    expect(error).toHaveBeenCalledWith('[ritual] broadcast failed', expect.any(Error))
+  })
 })
