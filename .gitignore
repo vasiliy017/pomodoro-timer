@@ -1,4 +1,3 @@
-.claude/*.local.md
 .worktrees/
 node_modules/
 out/
@@ -7,3 +6,9 @@ playwright-report/
 test-results/
 .DS_Store
 *.tsbuildinfo
+
+.claude/*.local.md
+.claude/settings.local.json
+
+.env
+.env.*

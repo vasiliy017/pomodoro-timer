@@ -19,3 +19,8 @@ body {
   line-height: var(--line-height);
   -webkit-font-smoothing: antialiased;
 }
+
+/* The ritual windows float over the user's work: only their own cards and scenes are painted. */
+:root[data-view] body {
+  background: transparent;
+}

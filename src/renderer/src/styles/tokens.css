@@ -13,7 +13,20 @@
   --color-text-muted: #7a6f66;
   --color-accent: #d9644a;
   --color-accent-soft: #f2c9bb;
+  /* the light centre of the ember on the invitation */
+  --color-ember-core: var(--color-accent-soft);
   --color-border: #e6dccf;
+  --color-backdrop: rgb(43 38 34 / 35%);
+
+  /* color — the sunset. A scene of its own, the same in light and dark mode. */
+  --color-ritual-veil: rgb(29 26 24 / 55%);
+  --color-dusk-sky-top: #e9a07f;
+  --color-dusk-sky-low: #f6d3b3;
+  --color-dusk-night-top: #262338;
+  --color-dusk-night-low: #6b4658;
+  --color-dusk-sun: #fff0d9;
+  --color-dusk-hill: #4a3238;
+  --color-dusk-text: #fff6ec;
 
   /* spacing */
   --space-1: 4px;
@@ -29,6 +42,11 @@
   --radius-lg: 20px;
   --radius-full: 9999px;
 
+  /* sizes */
+  --dialog-max-width: 340px;
+  --sunset-max-width: 600px;
+  --sunset-max-height: 400px;
+
   /* typography */
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
@@ -36,17 +54,26 @@
   --font-size-md: 15px;
   --font-size-lg: 20px;
   --font-size-xl: 32px;
+  /* the countdown: large, with figures that do not shift as they change */
+  --font-size-countdown: 64px;
+  --letter-spacing-countdown: -0.02em;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 600;
   --line-height: 1.45;
+  --line-height-tight: 1;
 
   /* motion — durations in ms for JS (Motion) and CSS alike */
   --motion-duration-fast: 160ms;
   --motion-duration-base: 320ms;
   --motion-duration-slow: 720ms;
+  /* the ritual: the invitation fading in, the ember's one slow breath */
+  --motion-duration-ritual-in: 2000ms;
+  --motion-duration-inhale: 3200ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* the setting sun: flatter than ease-in-out, which would rush through the middle of 30 s */
+  --motion-ease-sunset: cubic-bezier(0.4, 0, 0.6, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,7 +84,9 @@
     --color-text-muted: #a3978c;
     --color-accent: #ef8a6f;
     --color-accent-soft: #5a3428;
+    --color-ember-core: #ffd9c7;
     --color-border: #3a3430;
+    --color-backdrop: rgb(0 0 0 / 50%);
   }
 }
 
@@ -66,5 +95,7 @@
     --motion-duration-fast: 0ms;
     --motion-duration-base: 0ms;
     --motion-duration-slow: 0ms;
+    --motion-duration-ritual-in: 0ms;
+    --motion-duration-inhale: 0ms;
   }
 }

@@ -134,6 +134,13 @@ replaces.
   UI only through `src/shared/ipc.ts` and `src/preload/index.ts`.
 - **A new screen / UI component:** `src/renderer/src/screens/` or `components/`. It is composed
   from `components/ui/` and `tokens.css`.
+- **A session-end ritual rule** (stages, reminders, quiet mode): `src/shared/ritual.ts`, pure like
+  the timer rules and separate from them, with a unit test alongside.
+- **Running the ritual:** the controller in `src/main/ritual-controller.ts` holds its state and
+  carries out its effects; `src/main/ritual-windows.ts` opens and closes its two windows
+  ([ADR-0004](adr/0004-show-the-session-end-ritual-in-two-windows.md)).
+- **A ritual screen:** the ritual windows load the one renderer bundle with `?view=invitation` or
+  `?view=sunset`, and `src/renderer/src/Root.tsx` picks the screen.
 - **New persisted data:** a field in the settings or history schema, a `schemaVersion` bump, and a
   migration function with a test.
 

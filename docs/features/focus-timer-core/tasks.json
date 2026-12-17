@@ -1,0 +1,664 @@
+{
+  "slug": "focus-timer-core",
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "Define the timer types, default config and pure snapshot helpers in src/shared/timer.ts",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-01",
+        "AC-02b"
+      ],
+      "dod": "src/shared/timer.test.ts passes: the AC-02b table cell by cell, focusNumber per AC-01, remainingMs clamps, isTimerCommand accepts the 5 commands and rejects malformed payloads",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t01-timer-types-and-helpers.md",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "title": "Implement transition() for the five commands with revision targeting and the control table",
+      "layer": "domain",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-02b",
+        "AC-04",
+        "AC-10",
+        "AC-11",
+        "AC-12"
+      ],
+      "dod": "src/shared/timer.test.ts has a passing test per AC-02, AC-02b, AC-04, AC-10, AC-11, AC-12, including every edge case above",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t02-command-transitions.md",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "title": "Implement the deadline transition: phase end, cycle progression, notice and signal effects",
+      "layer": "domain",
+      "deps": [
+        "T2"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-07",
+        "AC-08",
+        "AC-09"
+      ],
+      "dod": "src/shared/timer.test.ts has a passing test per AC-05 (effects), AC-06 (notice + single bounce effect), AC-07, AC-08, AC-09 and every edge case above",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t03-phase-end-transitions.md",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "title": "Implement the sleep, wake, new-day and clock-change transitions",
+      "layer": "domain",
+      "deps": [
+        "T3"
+      ],
+      "acs": [
+        "AC-14",
+        "AC-15"
+      ],
+      "dod": "src/shared/timer.test.ts has a passing test for every AC-14 and AC-15 branch and every edge case above",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t04-sleep-wake-new-day-transitions.md",
+      "status": "done"
+    },
+    {
+      "id": "T5",
+      "title": "Add the 10,000-sequence command-safety property test over transition()",
+      "layer": "tests",
+      "deps": [
+        "T4"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-11"
+      ],
+      "dod": "src/shared/timer.property.test.ts runs 10,000 sequences in npm test and passes with 0 invariant violations",
+      "files_hint": [
+        "src/shared/timer.property.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t05-command-safety-property-test.md",
+      "status": "done"
+    },
+    {
+      "id": "T6",
+      "title": "Add the main-process clock adapter: now, localDate and nextLocalMidnight",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-15"
+      ],
+      "dod": "src/main/clock.test.ts passes in the node project, including the DST case",
+      "files_hint": [
+        "src/main/clock.ts",
+        "src/main/clock.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t06-clock-adapter.md",
+      "status": "done"
+    },
+    {
+      "id": "T7",
+      "title": "Add the phase-end signals adapter and the single hide-on-close timer window",
+      "layer": "infra",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-06",
+        "AC-13"
+      ],
+      "dod": "src/main/signals.test.ts and src/main/window.test.ts pass in the node project",
+      "files_hint": [
+        "src/main/signals.ts",
+        "src/main/signals.test.ts",
+        "src/main/window.ts",
+        "src/main/window.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t07-signals-and-single-window.md",
+      "status": "done"
+    },
+    {
+      "id": "T8",
+      "title": "Map powerMonitor and macOS clock / time-zone notifications to timer callbacks",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-14",
+        "AC-15"
+      ],
+      "dod": "src/main/system-events.test.ts passes in the node project",
+      "files_hint": [
+        "src/main/system-events.ts",
+        "src/main/system-events.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t08-system-events-adapter.md",
+      "status": "done"
+    },
+    {
+      "id": "T9",
+      "title": "Add the quit guard: native confirmation when progress would be lost, never on OS quit",
+      "layer": "app",
+      "deps": [
+        "T1"
+      ],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "src/main/quit-guard.test.ts passes: confirm → quit, cancel → prevented, empty loss → no dialog, OS-quit → no dialog, no double dialog",
+      "files_hint": [
+        "src/main/quit-guard.ts",
+        "src/main/quit-guard.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t09-quit-guard.md",
+      "status": "done"
+    },
+    {
+      "id": "T10",
+      "title": "Build the timer service: hold state, run effects, arm one deadline, broadcast snapshots",
+      "layer": "app",
+      "deps": [
+        "T4",
+        "T6"
+      ],
+      "acs": [
+        "AC-05",
+        "AC-08",
+        "AC-15"
+      ],
+      "dod": "src/main/timer-service.test.ts passes: deadline armed at endsAt, notify + bounceDock + broadcast on fire, ready phase never starts (AC-08 at +10 min / +3 h), midnight re-arm and fresh cycle, at most one timeout and no setInterval",
+      "files_hint": [
+        "src/main/timer-service.ts",
+        "src/main/timer-service.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t10-timer-service.md",
+      "status": "done"
+    },
+    {
+      "id": "T11",
+      "title": "Add timerGetState, timerCommand and the typed timer:state event across shared, main and preload",
+      "layer": "ports",
+      "deps": [
+        "T6",
+        "T7",
+        "T10"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-12"
+      ],
+      "dod": "npm run typecheck passes with the new InvokeContract, EventContract and Api across shared, main and preload",
+      "files_hint": [
+        "src/shared/ipc.ts",
+        "src/main/ipc.ts",
+        "src/main/ipc.test.ts",
+        "src/preload/index.ts",
+        "src/main/index.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t11-ipc-timer-contract.md",
+      "status": "done"
+    },
+    {
+      "id": "T12",
+      "title": "Add the useTimerState hook: subscribe, pull, keep the newest revision, count down while visible",
+      "layer": "ui",
+      "deps": [
+        "T11"
+      ],
+      "acs": [
+        "AC-04",
+        "AC-13"
+      ],
+      "dod": "src/renderer/src/hooks/useTimerState.test.tsx passes: highest-revision rule both orders, correct value on the first render after becoming visible, no interval while hidden or paused, commands carry the held revision",
+      "files_hint": [
+        "src/renderer/src/hooks/useTimerState.ts",
+        "src/renderer/src/hooks/useTimerState.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t12-use-timer-state-hook.md",
+      "status": "done"
+    },
+    {
+      "id": "T13",
+      "title": "Build the TimerScreen: phase, N of 4, countdown, notice and the offered controls",
+      "layer": "ui",
+      "deps": [
+        "T12"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-02b",
+        "AC-06"
+      ],
+      "dod": "src/renderer/src/screens/TimerScreen.test.tsx passes: AC-01 labels, every AC-02b row's buttons (no others rendered), AC-06 notice text",
+      "files_hint": [
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.module.css",
+        "src/renderer/src/screens/TimerScreen.test.tsx",
+        "src/renderer/src/components/ui/Button.tsx",
+        "src/renderer/src/components/ui/Button.module.css",
+        "src/renderer/src/App.tsx",
+        "src/renderer/src/App.module.css",
+        "src/renderer/src/styles/tokens.css",
+        "e2e/boot.spec.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t13-timer-screen.md",
+      "status": "done"
+    },
+    {
+      "id": "T14",
+      "title": "Add the in-app Restart-cycle confirmation dialog naming what will be lost",
+      "layer": "ui",
+      "deps": [
+        "T13"
+      ],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "TimerScreen.test.tsx + Dialog.test.tsx pass: confirm, cancel (no second command sent), stale, nothing-to-lose (no dialog)",
+      "files_hint": [
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.test.tsx",
+        "src/renderer/src/components/ui/Dialog.tsx",
+        "src/renderer/src/components/ui/Dialog.module.css",
+        "src/renderer/src/components/ui/Dialog.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t14-restart-cycle-dialog.md",
+      "status": "done"
+    },
+    {
+      "id": "T15",
+      "title": "Wire main: single-instance lock, timer window, system events, quit guard, test config and App Nap opt-out",
+      "layer": "wiring",
+      "deps": [
+        "T7",
+        "T8",
+        "T9",
+        "T10",
+        "T11"
+      ],
+      "acs": [
+        "AC-03",
+        "AC-13"
+      ],
+      "dod": "npm run build succeeds and the app launches with npm run dev showing focus session 1 of 4 ready",
+      "files_hint": [
+        "src/main/index.ts",
+        "electron-builder.yml"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t15-main-wiring.md",
+      "status": "done"
+    },
+    {
+      "id": "T16",
+      "title": "Add Playwright end-to-end tests for launch time, control latency and hidden-window phase end",
+      "layer": "tests",
+      "deps": [
+        "T14",
+        "T15"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-05",
+        "AC-13"
+      ],
+      "dod": "npm run test:e2e passes locally with launch ≤ 2 s, every control ≤ 100 ms, hidden-window phase end ≤ 1 s, single window after reopen",
+      "files_hint": [
+        "e2e/boot.spec.ts",
+        "e2e/timer.spec.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t16-e2e-timer-flows.md",
+      "status": "done"
+    },
+    {
+      "id": "T17",
+      "title": "Mark repo ADR-0002 partially superseded and write the packaged-app verification checklist",
+      "layer": "docs",
+      "deps": [],
+      "acs": [],
+      "dod": "repo ADR-0002 carries the note with working relative links",
+      "files_hint": [
+        "docs/adr/0002-run-the-timer-engine-in-the-main-process.md",
+        "docs/features/focus-timer-core/verification.md"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t17-docs-adr-note-and-device-checklist.md",
+      "status": "done"
+    },
+    {
+      "id": "T18",
+      "title": "Settle a phase that is already due before judging a command",
+      "layer": "domain",
+      "deps": [],
+      "acs": [
+        "AC-05",
+        "AC-07",
+        "AC-14"
+      ],
+      "dod": "a command on an overdue running phase settles the phase first (notice, notification, Dock bounce) and is then ignored as stale; the property test tracks a session that ended asleep across steps",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts",
+        "src/shared/timer.property.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t18-settle-overdue-phase.md",
+      "status": "done"
+    },
+    {
+      "id": "T19",
+      "title": "Keep a waiting phase-end notice through the new-day reset",
+      "layer": "domain",
+      "deps": [
+        "T18"
+      ],
+      "acs": [
+        "AC-06",
+        "AC-15"
+      ],
+      "dod": "a new-day reset leaves a waiting notice in place; only the next command or phase end clears it",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t19-notice-through-new-day.md",
+      "status": "done"
+    },
+    {
+      "id": "T20",
+      "title": "Refuse timer commands that carry extra fields",
+      "layer": "domain",
+      "deps": [
+        "T19"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "isTimerCommand rejects any unknown key, including confirmed on a simple command",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t20-strict-command-guard.md",
+      "status": "done"
+    },
+    {
+      "id": "T21",
+      "title": "Share one loss sentence between the quit dialog and Restart cycle",
+      "layer": "domain",
+      "deps": [
+        "T20"
+      ],
+      "acs": [
+        "AC-12",
+        "AC-13"
+      ],
+      "dod": "one pure lossMessage in src/shared/timer.ts, used by main and the renderer, with its tests alongside",
+      "files_hint": [
+        "src/shared/timer.ts",
+        "src/shared/timer.test.ts",
+        "src/main/quit-guard.ts",
+        "src/main/quit-guard.test.ts",
+        "src/renderer/src/screens/TimerScreen.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t21-shared-loss-message.md",
+      "status": "done"
+    },
+    {
+      "id": "T22",
+      "title": "Ignore repeat clicks on the controls and keep focus on the primary button",
+      "layer": "ui",
+      "deps": [
+        "T21"
+      ],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "a double-click on any control has the effect of one click in the real window; keyboard focus stays on the primary button across Start, Pause and Resume",
+      "files_hint": [
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.test.tsx",
+        "e2e/timer.spec.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t22-repeat-clicks-and-focus.md",
+      "status": "done"
+    },
+    {
+      "id": "T23",
+      "title": "Link the Restart-cycle loss text to the dialog",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-12"
+      ],
+      "dod": "the dialog has an accessible description holding its body text",
+      "files_hint": [
+        "src/renderer/src/components/ui/Dialog.tsx",
+        "src/renderer/src/components/ui/Dialog.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t23-dialog-description.md",
+      "status": "done"
+    },
+    {
+      "id": "T24",
+      "title": "Expire the OS-initiated-quit flag after a cancelled logout",
+      "layer": "app",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "after a cancelled logout or shutdown the guard asks again; a quit right after the system signal is still never asked about",
+      "files_hint": [
+        "src/main/quit-guard.ts",
+        "src/main/quit-guard.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t24-os-quit-flag-expiry.md",
+      "status": "done"
+    },
+    {
+      "id": "T25",
+      "title": "Stop the timer window going full screen",
+      "layer": "infra",
+      "deps": [],
+      "acs": [
+        "AC-13"
+      ],
+      "dod": "the timer window is created with fullscreenable false, so hide-on-close cannot leave an empty Space",
+      "files_hint": [
+        "src/main/window.ts",
+        "src/main/window.test.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t25-not-fullscreenable.md",
+      "status": "done"
+    },
+    {
+      "id": "T26",
+      "title": "Fill in the missing end-to-end rows of the test plan",
+      "layer": "tests",
+      "deps": [
+        "T22",
+        "T23",
+        "T24",
+        "T25"
+      ],
+      "acs": [
+        "AC-01",
+        "AC-03",
+        "AC-12",
+        "AC-13"
+      ],
+      "dod": "the test-plan e2e rows for AC-01, AC-03, AC-12, AC-13 and the spec §6 scenarios exist and pass; the latency check stops on the expected change",
+      "files_hint": [
+        "e2e/timer.spec.ts",
+        "e2e/boot.spec.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t26-e2e-test-plan-rows.md",
+      "status": "done"
+    },
+    {
+      "id": "T27",
+      "title": "Ignore held-key repeats on the controls and keep focus when a control removes itself",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-02"
+      ],
+      "dod": "holding Enter or Space on a control sends one command; when Reset or Skip removes itself, focus moves to the primary button; the component double-click test covers all five controls",
+      "files_hint": [
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t27-held-keys-and-lost-focus.md",
+      "status": "done"
+    },
+    {
+      "id": "T28",
+      "title": "Document that an ignored command can first settle a phase that is already due",
+      "layer": "docs",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-05",
+        "AC-07"
+      ],
+      "dod": "public-api.md §1 and §2, sad.md Flow 4 and Flow 6, and the effects comment in timer.ts all describe a command that settles an overdue phase or starts the new day before it is judged stale",
+      "files_hint": [
+        "docs/features/focus-timer-core/contracts/public-api.md",
+        "docs/features/focus-timer-core/sad.md",
+        "src/shared/timer.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t28-ignored-command-docs.md",
+      "status": "done"
+    },
+    {
+      "id": "T29",
+      "title": "Make the double-click, held-key, second-launch and relaunch e2e tests able to fail",
+      "layer": "tests",
+      "deps": [
+        "T27"
+      ],
+      "acs": [
+        "AC-02",
+        "AC-13"
+      ],
+      "dod": "every double-click step proves its second press hits a control, including a Skip that lands on its replacement; a held-Enter test asserts one revision step; the second-launch helper times out and kills the child; the relaunch test always closes the first app and asserts a fresh state through timerGetState",
+      "files_hint": [
+        "e2e/timer.spec.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t29-e2e-tests-that-can-fail.md",
+      "status": "done"
+    },
+    {
+      "id": "T30",
+      "title": "Measure launch time inside the app",
+      "layer": "tests",
+      "deps": [
+        "T29"
+      ],
+      "acs": [],
+      "dod": "the cold-launch test measures from main process start to the first render of the ready heading, without Playwright attach time, and keeps the 2 s budget",
+      "files_hint": [
+        "e2e/boot.spec.ts",
+        "src/renderer/src/screens/TimerScreen.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t30-in-app-launch-timing.md",
+      "status": "done"
+    },
+    {
+      "id": "T31",
+      "title": "Ignore held-key repeats on every button, the dialog's included",
+      "layer": "ui",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-12"
+      ],
+      "dod": "the Button primitive drops repeated Enter/Space keydowns, so holding Enter on Restart cycle opens the dialog once and leaves it open; TimerScreen no longer carries its own guard",
+      "files_hint": [
+        "src/renderer/src/components/ui/Button.tsx",
+        "src/renderer/src/components/ui/Button.test.tsx",
+        "src/renderer/src/components/ui/Dialog.test.tsx",
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t31-held-keys-on-every-button.md",
+      "status": "done"
+    },
+    {
+      "id": "T32",
+      "title": "Forget the focused control when focus leaves the controls",
+      "layer": "ui",
+      "deps": [
+        "T31"
+      ],
+      "acs": [],
+      "dod": "focus that the User moved off the controls stays where it is when a control later removes itself; focus that was on a removed control still moves to the primary button",
+      "files_hint": [
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t32-forget-focus-on-leave.md",
+      "status": "done"
+    },
+    {
+      "id": "T33",
+      "title": "Start the launch clock at main's process start",
+      "layer": "tests",
+      "deps": [],
+      "acs": [],
+      "dod": "the cold-launch test measures from main's performance.timeOrigin to the first paint of the ready heading and keeps the 2 s budget; the comment says what it measures",
+      "files_hint": [
+        "e2e/boot.spec.ts"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t33-launch-clock-at-process-start.md",
+      "status": "done"
+    },
+    {
+      "id": "T34",
+      "title": "Keep the remembered control when the window loses focus",
+      "layer": "ui",
+      "deps": [],
+      "acs": [],
+      "dod": "the controls forget a control only when focus has actually moved off it; a window blur (focus still on the control) keeps it remembered, so a phase end while the User is in another app still moves focus to the primary button",
+      "files_hint": [
+        "src/renderer/src/screens/TimerScreen.tsx",
+        "src/renderer/src/screens/TimerScreen.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t34-keep-focus-on-window-blur.md",
+      "status": "done"
+    },
+    {
+      "id": "T35",
+      "title": "Pin the held-key guard against a caller's onKeyDown",
+      "layer": "tests",
+      "deps": [],
+      "acs": [
+        "AC-02",
+        "AC-12"
+      ],
+      "dod": "the Button test that passes its own onKeyDown also asserts the auto-repeated Enter is still prevented",
+      "files_hint": [
+        "src/renderer/src/components/ui/Button.test.tsx"
+      ],
+      "file": "docs/features/focus-timer-core/tasks/t35-guard-survives-caller-onkeydown.md",
+      "status": "done"
+    }
+  ]
+}
